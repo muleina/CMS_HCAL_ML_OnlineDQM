@@ -1,7 +1,7 @@
 # CMS_HCAL_ML_OnlineDQM (Workgroup resource sharing repository)
  Machine learning for online-DQM-HCAL monitoring 
 
- ## Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digiopccupancy  
+ ## Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digioccupancy  
  Example 
  
     # set file path
