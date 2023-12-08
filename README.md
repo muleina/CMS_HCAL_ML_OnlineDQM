@@ -11,7 +11,7 @@
     TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file
 
     # or without plots, faster processing
-    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(file path, depth_size=7, isrun_setting=True, isplot=False)
+    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
 
 ## results
 
