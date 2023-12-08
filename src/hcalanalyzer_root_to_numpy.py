@@ -3,7 +3,7 @@ Created on Mon Dec 07 17:33:21 2023
 
 @author: Mulugeta W. Asres, mulugetawa@uia.no
 
-DESMOD: Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digiopccupancy 
+DESMOD: Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digioccupancy 
 
 Example: given in main function
 
@@ -235,10 +235,11 @@ def rootfile_loader(filepath, depth_size=7, isrun_setting=True, **kwargs):
 
 if __name__ == '__main__':
     # Example
-    filepath = r"C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\Run355456__hehb_cut20fc__depth.root"
-    
-    # with plots
-    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=True)
+    # set file path
+    filepath = r"..\data\HBHE\Run355456__hehb_cut20fc__depth.root" # change path to your local path
 
-    # # without plots, faster processing
-    # TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
+    # without plots, faster processing
+    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
+
+    # or with plots
+    # TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file
