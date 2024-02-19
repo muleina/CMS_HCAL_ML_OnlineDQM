@@ -102,8 +102,6 @@ class HcalDQMProfile():
             # mask = ~sel_sgement.astype(bool)
             # TH3Obj_np[:, mask] = 0
         
-
-
         print('TH3Obj_np: ', TH3Obj_np.shape)
 
         return TH3Obj_np

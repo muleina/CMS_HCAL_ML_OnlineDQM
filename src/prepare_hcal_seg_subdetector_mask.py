@@ -190,12 +190,13 @@ def save_seg_mask(subdetector_name, filedirpath, hcal_subdetector_seg_mask, isem
     util.save_npdata(rf"{filedirpath}\{subdetector_name}_segmentation_config_mask", hcal_subdetector_seg_mask)
     plot_subdetector_seg_mask(hcal_subdetector_seg_mask, filepath=rf"{filedirpath}\{subdetector_name}_segmentation_config_mask.jpg", issave=True)
 
-if __name__ == '__main__':
+def generate_mask():
+
     # subdetector_name = "ho" # not included in hcal_segmentation_info.csv
     # subdetector_name = "hf" # not included in hcal_segmentation_info.csv
-        
 
     hcal_config_datafilepath_csv = rf"{data_path}\HCAL_CONFIG\hcal_segmentation_info.csv"
+    
     subdetector_name = "he"
 
     hcal_seg_info_df = load_seg_map(hcal_config_datafilepath_csv)
@@ -216,4 +217,5 @@ if __name__ == '__main__':
 
     save_seg_mask(subdetector_name, rf"{data_path}\HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
-    
+if __name__ == '__main__':
+    generate_mask()

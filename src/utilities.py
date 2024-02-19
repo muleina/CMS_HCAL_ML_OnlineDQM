@@ -63,14 +63,12 @@ def save_json(filepath, datadic):
                                  sort_keys=True, cls=MyEncoder))
         fhandle.close()
 
-
 def load_json(filepath):
     print("loading: ", filepath)
     with open(filepath, 'r') as fhandle:
         data_dict = json.load(fhandle)
         fhandle.close()
     return data_dict
-
 
 def save_csv(filepath, df, index=True, ignore_format=False):
     print('saving ', filepath)
@@ -79,28 +77,23 @@ def save_csv(filepath, df, index=True, ignore_format=False):
     else:
         df.to_csv(filepath, index=index)
 
-
 def load_csv(filepath, index_col=None, filepath_full=None, **kwargs):
     print('loading ', filepath)
     return pd.read_csv(filepath.lstrip("//"), index_col=index_col, **kwargs)
-
 
 def save_npdata(filepath, data):
     print(filepath)
     np.save(filepath, data)
 
-
 def load_npdata(filepath):
     print(filepath )
     return np.load(filepath, allow_pickle=True)
-
 
 def save_pickle(filepath, obj):
     print('saving ', filepath)
     with open(filepath, 'wb') as fhandle:
         pickle.dump(obj, fhandle)
         fhandle.close()
-
 
 def load_pickle(filepath, model_ext="pkl"):
     print("loading ", filepath)
@@ -125,7 +118,6 @@ def show_figure(fig):
     new_manager = dummy.canvas.manager
     new_manager.canvas.figure = fig
     fig.set_canvas(new_manager.canvas)
-
 
 def plot_2d_heatmap(input_data, mask="positive", **kwargs):
     '''
@@ -203,8 +195,6 @@ def plot_2d_heatmap(input_data, mask="positive", **kwargs):
     
     fig.show()
     
-
-
 def plot_hist3d_heatmap(input_data, mask="positive", **kwargs):
     figsize = kwargs.pop("figsize", (6, 6))
     axes_labels = kwargs.pop("axes_labels", ["x", "y", "z"])
@@ -307,3 +297,39 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
 
     return idx if isinput_array_type else idx.squeeze()
 
+@torch.jit.script
+def TH3_mask_onnx(digi_map_th3_np, mask, value: int):
+    for ls in range(digi_map_th3_np.shape[0]):
+        digi_map_th3_np[ls].masked_fill_(mask, value)
+    return  digi_map_th3_np
+
+def TH3Obj_np_data_cleaning(TH3Obj_np, **kwargs):
+    '''
+    TH3Obj_np_data_cleaning, removing unfilled channels
+    '''
+    replace_val = kwargs.get("replace_val", 0)
+    TH3Obj_np[:, :, -1] = replace_val  # unmasked but no data
+
+    return TH3Obj_np
+
+def torch_nanmean(v, *args, inplace=False, **kwargs):
+    if not inplace:
+        v = v.detach().clone()
+    is_nan = torch.isnan(v)
+    v[is_nan] = 0
+    return v.sum(*args, **kwargs) / (~is_nan).float().sum(*args, **kwargs)
+
+def ae(y_true, y_pred):
+    return np.abs(y_true - y_pred)
+
+def mae(y_true, y_pred, multioutput=True, axis=0):
+    if multioutput:
+        return np.nanmean(ae(y_true, y_pred), axis=axis)
+    else:
+        return np.nanmean(ae(y_true, y_pred))
+    
+def mae_torch(y_true, y_pred, multioutput=True, axis=(0)):
+    if multioutput:
+        return torch_nanmean((y_true - y_pred).abs(), axis=axis)
+    else:
+        return np.nanmean((y_true - y_pred).abs())
