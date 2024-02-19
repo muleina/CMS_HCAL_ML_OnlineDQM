@@ -198,6 +198,7 @@ def plot_2d_heatmap(input_data, mask="positive", **kwargs):
 def plot_hist3d_heatmap(input_data, mask="positive", **kwargs):
     figsize = kwargs.pop("figsize", (6, 6))
     axes_labels = kwargs.pop("axes_labels", ["x", "y", "z"])
+    title = kwargs.pop("title", "")
     cmap = kwargs.pop("cmap", "Spectral_r")
     axes_ticks = kwargs.pop("axes_ticks", [np.arange(input_data.shape[0]), np.arange(input_data.shape[1]), np.arange(input_data.shape[2])])
 
@@ -228,6 +229,7 @@ def plot_hist3d_heatmap(input_data, mask="positive", **kwargs):
     ax.set_xlabel(axes_labels[0], labelpad=10)
     ax.set_ylabel(axes_labels[1], labelpad=10)
     ax.set_zlabel(axes_labels[2], labelpad=10)
+    ax.set_title(title)
 
     # horizontal
     cax = fig.add_axes([ax.get_position().x0,
@@ -297,10 +299,18 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
 
     return idx if isinput_array_type else idx.squeeze()
 
-@torch.jit.script
 def TH3_mask_onnx(digi_map_th3_np, mask, value: int):
+    print("applying detector masking (negative)...")
+    print("digi_map_th3_np: {digi_map_th3_np.shape}, mask: {mask.shape}")
+    is_np = isinstance(digi_map_th3_np, np.ndarray)
+    if is_np:
+        digi_map_th3_np = torch.from_numpy(digi_map_th3_np)
+        mask = torch.from_numpy(mask).type(torch.bool)
+
     for ls in range(digi_map_th3_np.shape[0]):
         digi_map_th3_np[ls].masked_fill_(mask, value)
+    if is_np:
+        return digi_map_th3_np.cpu().detach().numpy()
     return  digi_map_th3_np
 
 def TH3Obj_np_data_cleaning(TH3Obj_np, **kwargs):

@@ -43,6 +43,7 @@ def get_model_ts_data_spatial(data_np_nd, **kwargs):
     
     datatype = kwargs.get("datatype", "ts")
     timewindow_size = kwargs.get("timewindow_size", None)
+    timewindow_size = kwargs.get("memorysize", None) if timewindow_size is None else timewindow_size
     iststw_overlapped = kwargs.get("iststw_overlapped", False)
     istoslice = kwargs.get("istoslice", True)
 
@@ -91,7 +92,7 @@ def get_model_ts_data_spatial(data_np_nd, **kwargs):
 
     if not isinstance(data_np_nd, np.ndarray):
         if isinstance(data_np_nd, torch.Tensor):
-            data_np_nd = data_np_nd.detach().numpy()
+            data_np_nd = data_np_nd.cpu().detach().numpy()
         else:
             raise "data must be an np.ndarray format."
 

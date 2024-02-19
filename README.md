@@ -3,7 +3,9 @@
 
  ## Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digioccupancy  
  
- Example 
+Convertor script is in ![hcalanalyzer_root_to_numpy.py](./src/hcalanalyzer_root_to_numpy.py) 
+
+Example:
  
     # set file path
     filepath = r"..\data\HBHE\Run355456__hehb_cut20fc__depth.root" # change path to your local path
@@ -14,7 +16,7 @@
     # or without plots, faster processing
     TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
 
-### results
+### Conversion results: 
 
 ![Extracted digi-occupancy histogram maps per depth](./results/screenshot_Run355456__hehb_cut20fc__depth.png)
 ![Extracted number of events per lumisection](./results/NumEvents_Run355456__hehb_cut20fc__depth.png)
@@ -22,8 +24,7 @@
 ## Subdetector Segmentation Map Generation from HCAL-Emap 
 Generates the spatial mask [64 x 72 x 7] to select the active channels per a given subdetector w.r.t to digi-occupancy map
 
-Notebook
-
+Notebook: 
 ![prepare_hcal_seg_subdetector_mask notebook](./examples/prepare_hcal_seg_subdetector_mask.ipynb)
 
 Script: 
@@ -41,7 +42,9 @@ Exploration dataset preparation: Prepare the dataset for data exploration and an
 
 Train and test dataset preparation: Prepare data sets for later to be employed for ML modeling. This creates "train_dataset" and "tes_dataset" directories. 
 
-Notebook
+Data sets are stored in "/data/(main_rootfiles_dataset_dirname)/"
+
+Notebook: 
 ![prepare_and_explore_datasets notebook](./examples/prepare_and_explore_datasets.ipynb)
 
 Script: 
@@ -51,12 +54,21 @@ Script:
     
 ## AD Modeling Development
 
-Generates modeling data sets (from the previously prepared training and testing Numpy data sets) as objects of the torch.Datasets. The data sets are stored in Pickle format for model training and evaluation (![model_datasets.py](./src/model_datasets.py).
+Generates modeling data sets (from the previously prepared training and testing Numpy data sets) as objects of the torch.Datasets.  
+The data sets are stored in Pickle format for model training and evaluation (![model_datasets.py](./src/model_datasets.py).
+
+The modeling data sets models are stored in "/data/"
 
 AD Models are designed in![models_spatial.py](./src/models_spatial.py) 
-Some of the supported models are Non-temporal (CNN+AE, CNN+VAE, ResCNN+AE. ResCNN+VAE) and Temporal (CNN+RNN+AE, CNN+RNN+VAE, ResCNN+RNN+AE, ResCNN+RNN+VAE, the RNN: {RNN, GRU or LSTM})
+
+Some of the supported models are:
+
+    1) Non-temporal (CNN+AE, CNN+VAE, ResCNN+AE. ResCNN+VAE) and 
+    2) Temporal (CNN+RNN+AE, CNN+RNN+VAE, ResCNN+RNN+AE, ResCNN+RNN+VAE, the RNN: {RNN, GRU or LSTM})
 
 Model training scripts are given in ![model_trainer.py](./src/model_trainer.py)
+
+Trained models are stored in "/results/(unique_dataset_name)/(model_config_based_nametag)/(unique_model_name)"
 
 Script (Non-temporal Modeling Data sets): 
 
@@ -83,8 +95,7 @@ Script (Temporal AD Model Training):
 
      python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
 
-Notebook
-
+Notebook: 
 ![ad_model_developement notebook](./examples/ad_model_developement.ipynb)
 
 

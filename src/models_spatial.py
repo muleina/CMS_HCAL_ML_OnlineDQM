@@ -44,24 +44,36 @@ class ModelInterface():
     def __init__(self):
         pass
 
-    def convert_to_unsliced(self, modelObj, X, istrain=False, pre_inv_scale=False, horizonsize=None):
+    def convert_to_unsliced(self, modelObj, data, istrain=False):
         '''
         return unsliced version, numpy multidim 5D: [lsxietaxiphixdepthxfeature]
         '''
-        unsliced = get_model_ts_data_spatial(X, datatype=modelObj.train_data_config["datatype"],
-                                                      memorysize=modelObj.train_data_config["memorysize"],
+        is_np = isinstance(data, np.ndarray)
+        unsliced = get_model_ts_data_spatial(data, datatype=modelObj.train_data_config["datatype"],
+                                                      timewindow_size=modelObj.train_data_config["memorysize"],
                                                       istoslice=False, istrain=istrain)[0]
+        if is_np:
+            unsliced
+        else:
+            return torch.from_numpy(unsliced)
+
         return unsliced
 
-    def scaling_inverse_transform(self, input_scaler, data_np_nd):
+    def scaling_inverse_transform(self, input_scaler, data):
+        is_np = isinstance(data, np.ndarray)
+        if is_np:
+            data = torch.from_numpy(data)
 
-        data_np_nd_reshaped_scaled = input_scaler.inverse_transform(
-            data_np_nd.detach().to(torch.float64).reshape(data_np_nd.shape[0], -1))
+        x_reshaped_scaled = torch.tensor(input_scaler.inverse_transform(
+            data.detach().to(torch.float64).reshape(data.shape[0], -1)))
         
         # restore original dim
-        data_np_nd = data_np_nd_reshaped_scaled.contiguous().view(data_np_nd.shape).to(torch.float32)
+        data = x_reshaped_scaled.contiguous().view(data.shape).to(torch.float32)
 
-        return data_np_nd
+        if is_np:
+            return data.cpu().detach().numpy()
+
+        return data
 
     def prepare_inputdata(self, modelObj, data, **kwargs):
         if not isinstance(data, DatasetTemplate):
@@ -74,6 +86,7 @@ class ModelInterface():
                     "datatype": modelObj.datatype,
                     "input_scaler": modelObj.input_scaler,
                     "memorysize": modelObj.memorysize,
+                    "timewindow_size": modelObj.memorysize,
                     "features": "digioccupancy",
                     "targets": "digioccupancy",
                     "features_idx": 0,
@@ -120,7 +133,11 @@ class ModelInterface():
         mask = kwargs.get("mask", None) # keep zero, hide 1
 
         if mask is None:
-            raise "please input mask. mask can not be None."
+            mask = modelObj.train_data_config.get("mask", None)
+            if mask is None:
+                raise "please input mask. mask can not be None."
+
+        mask = torch.from_numpy(mask).type(torch.bool)
 
         data = self.prepare_inputdata(
             modelObj, data_np_nd, **kwargs)
@@ -129,6 +146,9 @@ class ModelInterface():
         targets_name = data.get_attr("targets")
 
         input_data, target_data = data.get_tensor()
+        
+        input_data = input_data.to(device)
+        target_data = target_data.to(device)
 
         print(input_data.shape, target_data.shape)
         
@@ -136,7 +156,7 @@ class ModelInterface():
     
         pred_datas = []
         # with torch.no_grad():
-        for i in range(len(input_data)):
+        for i in tqdm(range(len(input_data))):
             pred = modelObj(input_data[i:i+1], keep_hidden_states=keep_hidden_states, return_with_encoded=True, **kwargs)
         
             if isinstance(pred, tuple):
@@ -147,7 +167,7 @@ class ModelInterface():
             else:
                 pred_datas.append(pred)
 
-        pred_data = torch.cat(pred_datas, dim=0)
+        pred_data = torch.cat(pred_datas, dim=0).to(device)
 
         print("done!")
         print("input_data.shape: ", input_data.shape)
@@ -166,7 +186,6 @@ class ModelInterface():
             for i in range(pred_data_shape[-1]):
                 # sklearn.mean_absolute_error() # not support nan
                 err_window = util.mae_torch(target_data[..., i], pred_data[..., i], multioutput=True, axis=1)  # mean across the time window dim
-
                 pred_err_window_spatial[..., i] = err_window
                 print("pred_err_window_spatial: ", pred_err_window_spatial.shape)
 
@@ -175,8 +194,8 @@ class ModelInterface():
             print("time slice reconstruction...")
             # unsliced np_data [lsxietaxiphixdepthxfeature]
             input_data = self.convert_to_unsliced(modelObj, input_data, istrain=False)
-            target_data = self.convert_to_unsliced(modelObj, target_data, istrain=False, pre_inv_scale=True)
-            pred_data = self.convert_to_unsliced(modelObj, pred_data,  istrain=False, pre_inv_scale=True)
+            target_data = self.convert_to_unsliced(modelObj, target_data, istrain=False)
+            pred_data = self.convert_to_unsliced(modelObj, pred_data,  istrain=False)
             
             # single windowed recostruction error score for each window
             output_windowsize = modelObj.train_data_config["memorysize"]
@@ -185,10 +204,9 @@ class ModelInterface():
             pred_err_window_spatial = pred_err_window_spatial.repeat(1, output_windowsize, *tuple([1]*(pred_err_window_spatial.ndim-2)))
             print("pred_err_window_spatial:", pred_err_window_spatial.shape)
             pred_err_window_spatial = self.convert_to_unsliced(
-                modelObj, pred_err_window_spatial, istrain=False, pre_inv_scale=True)
+                modelObj, pred_err_window_spatial, istrain=False)
             print("pred_err_window_spatial:", pred_err_window_spatial.shape)
                 
-        
         print("apply mask to output target_data and pred_data...")
         print("mask: ", mask.shape, mask.sum(), type(mask), mask.dtype)
         print(target_data.shape, pred_data.shape)
@@ -217,8 +235,6 @@ class ModelInterface():
                 pred_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], pred_data)
 
-        if not modelObj.train_data_config["datatype"] == "ts":      
-            pred_err_window_spatial = None
 
         print("input_data: {}, target_data: {}, pred_data: {}".format(
             input_data.shape, target_data.shape, pred_data.shape))

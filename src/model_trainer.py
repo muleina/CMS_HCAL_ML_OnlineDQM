@@ -455,7 +455,7 @@ def ad_model_generator(**kwargs):
 
     # init AD model
     MODEL_SEL = eval(model_alg)
-    ae_model = MODEL_SEL( feature_dim, latent_dim, target_dim, spatial_dims,
+    ae_model = MODEL_SEL(feature_dim, latent_dim, target_dim, spatial_dims,
                             memorysize=memorysize,
                             **args
                             )
