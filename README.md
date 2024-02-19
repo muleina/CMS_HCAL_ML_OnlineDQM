@@ -2,6 +2,7 @@
  Machine learning for online-DQM-HCAL monitoring 
 
  ## Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digioccupancy  
+ 
  Example 
  
     # set file path
@@ -13,7 +14,79 @@
     # or without plots, faster processing
     TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
 
-## results
+### results
 
 ![Extracted digi-occupancy histogram maps per depth](./results/screenshot_Run355456__hehb_cut20fc__depth.png)
 ![Extracted number of events per lumisection](./results/NumEvents_Run355456__hehb_cut20fc__depth.png)
+
+## Subdetector Segmentation Map Generation from HCAL-Emap 
+Generates the spatial mask [64 x 72 x 7] to select the active channels per a given subdetector w.r.t to digi-occupancy map
+
+Notebook
+
+![prepare_hcal_seg_subdetector_mask notebook](./examples/prepare_hcal_seg_subdetector_mask.ipynb)
+
+Script: 
+
+    # Set first the desired target subdetector in the prepare_hcal_seg_subdetector_mask.py and run the script
+    python src/prepare_hcal_seg_subdetector_mask.py
+    
+## Dataset Preparation and Exploration
+
+Select the target subdetector name: ["he", "hb", "hf", "ho"]
+
+Master dataset preparation: Exports list of runs from root to NumPy. This creates "master_dataset" directory. 
+
+Exploration dataset preparation: Prepare the dataset for data exploration and analysis. This creates "explore_dataset" directory. 
+
+Train and test dataset preparation: Prepare data sets for later to be employed for ML modeling. This creates "train_dataset" and "tes_dataset" directories. 
+
+Notebook
+![prepare_and_explore_datasets notebook](./examples/prepare_and_explore_datasets.ipynb)
+
+Script: 
+
+    # set first the desired target subdetector in the prepare_and_explore_datasets.py and run the script
+    python src/prepare_and_explore_datasets.py
+    
+## AD Modeling Development
+
+Generates modeling data sets (from the previously prepared training and testing Numpy data sets) as objects of the torch.Datasets. The data sets are stored in Pickle format for model training and evaluation (![model_datasets.py](./src/model_datasets.py).
+
+AD Models are designed in![models_spatial.py](./src/models_spatial.py) 
+Some of the supported models are Non-temporal (CNN+AE, CNN+VAE, ResCNN+AE. ResCNN+VAE) and Temporal (CNN+RNN+AE, CNN+RNN+VAE, ResCNN+RNN+AE, ResCNN+RNN+VAE, the RNN: {RNN, GRU or LSTM})
+
+Model training scripts are given in ![model_trainer.py](./src/model_trainer.py)
+
+Script (Non-temporal Modeling Data sets): 
+
+    # TRAIN
+    python model_datasets.py -it -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_iid 
+    
+    # TEST
+    python model_datasets.py -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_iid -tr he_train_dataset_iid
+
+
+Script (Temporal Modeling Data sets): 
+
+    # TRAIN
+    python model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_ts 
+    
+    # TEST
+    python model_datasets.py -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_ts -tr he_train_dataset_ts
+
+Script (Non-temporal AD Model Training):    
+
+    python model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_iid
+
+Script (Temporal AD Model Training):    
+
+     python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+Notebook
+
+![ad_model_developement notebook](./examples/ad_model_developement.ipynb)
+
+
+
+
