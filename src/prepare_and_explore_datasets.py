@@ -180,7 +180,7 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
     depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size
 
     for root_id in tqdm(runids):
-        filepath = rf"{root_filedirpath}\Run{root_id}\output__depth.root"
+        filepath = rf"{root_filedirpath}\Hcal4DQMAnalyzerCut20fC_Run{root_id}\output__depth.root"
         TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
 
         hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
@@ -418,7 +418,7 @@ if __name__ == '__main__':
         print(ex)
         subdetector_mask = None
 
-    root_filedirpath = rf"{data_path}\HBHE\raw_roots"
+    root_filedirpath = rf"/eos/cms/store/user/salim/ZeroBias/"
     np_filedirpath = rf"{data_path}\HBHE"
 
     # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]

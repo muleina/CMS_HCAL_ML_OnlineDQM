@@ -119,7 +119,7 @@ class TH3UpRootHandler():
 
 
 def root_th3_with_lumi_to_numpy_convert(TH3RootObj,
-                tree_hist_tag="Hcal4DQMAnalyzer/hist3D", depth_size=7, **kwargs):
+                tree_hist_tag="Hcal4DQMAnalyzer/hist3D", depth_size=8, **kwargs):
 
     print("root_th3_with_lumi_to_numpy_convert...", tree_hist_tag)
     th_dim = kwargs.get("th_dim", 3)
@@ -186,7 +186,7 @@ def root_th3_with_lumi_to_numpy_convert(TH3RootObj,
         return TH3Obj_np
     
 
-def rootfile_loader(filepath, depth_size=7, isrun_setting=True, **kwargs):
+def rootfile_loader(filepath, depth_size=8, isrun_setting=True, **kwargs):
     print("rootfile_loader..., ", filepath)
 
     try:
@@ -236,10 +236,10 @@ def rootfile_loader(filepath, depth_size=7, isrun_setting=True, **kwargs):
 if __name__ == '__main__':
     # Example
     # set file path
-    filepath = r"..\data\HBHE\Run355456__hehb_cut20fc__depth.root" # change path to your local path
+    filepath = r"/eos/cms/store/user/salim/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run355769/240219_134736/0000/output_2.root" # change path to your local path
 
     # without plots, faster processing
-    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=False)
+    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=False)
 
     # or with plots
-    # TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=7, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file
+    # TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file

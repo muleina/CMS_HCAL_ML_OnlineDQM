@@ -28,9 +28,9 @@ import seaborn as sns
 sns.set()
 
 # import torch
-current_path = os.path.abspath(os.path.dirname(__file__))
-print("current_path: ", current_path)
-main_path = os.path.dirname(os.path.dirname(os.path.dirname(current_path)))
+#current_path = os.path.abspath(os.path.dirname(__file__))
+#print("current_path: ", current_path)
+#main_path = os.path.dirname(os.path.dirname(os.path.dirname(current_path)))
 
 
 
@@ -1021,8 +1021,8 @@ def rootfile_loader(filename=None, filepath=None, root_loader="uproot"):
 if __name__ == '__main__':
 
     # root_filepath = join_path([data_path, dataset]) + "QIE11DigiOccupancy.root"
-    root_dirpath = r"C:\Users\mulugetawa\Documents\CERN\InductionProject\DESMOD_HCAL\data\HCAL_ONLINE_DQM\DIGI_OCCUPANCY_CUT"
-    root_filename = "QIE11DigiOccupancy.root"
+    root_dirpath = r"/eos/cms/store/user/salim/ZeroBias/"
+    root_filename = "output_2.root"
 
     TH3RootObj = TH3RootHandler()
 
