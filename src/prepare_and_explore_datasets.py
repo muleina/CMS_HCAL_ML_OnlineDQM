@@ -28,7 +28,7 @@ import utilities as util
 from hcalanalyzer_root_to_numpy import rootfile_loader
 
 
-hcal_digimap_3d_meta_template = util.load_json(rf"{data_path}\hcal_digimap_3d_meta_template.json")
+hcal_digimap_3d_meta_template = util.load_json(rf"{data_path}/hcal_digimap_3d_meta_template.json")
 
 ## Prepare Data sets
 
@@ -180,21 +180,21 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
     depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size
 
     for root_id in tqdm(runids):
-        filepath = rf"{root_filedirpath}\Hcal4DQMAnalyzerCut20fC_Run{root_id}\output__depth.root"
+        filepath = rf"{root_filedirpath}/Hcal4DQMAnalyzerCut20fC_Run{root_id}/output__depth.root"
         TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
 
         hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
         if sys_sel not in ["hbhe", None]:
             TH3Obj_np = hcaldqmObj.get_segmented_data(TH3Obj_np, isemap_th3_adjust=True)
 
-        dst_filedirpath = rf"{np_filedirpath}\{sys_sel}_master_npdataset\Run{root_id}"
+        dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
         if not os.path.exists(dst_filedirpath):
             os.makedirs(dst_filedirpath)
 
         # break
-        util.save_npdata(rf"{dst_filedirpath}\output__depth.npy", TH3Obj_np)
-        util.save_npdata(rf"{dst_filedirpath}\run_ls_lumi_df.npy", run_ls_lumi_df.reset_index(drop=False).to_records(index=False))
-        util.save_json(rf"{dst_filedirpath}\meta_data.json", meta_data)
+        util.save_npdata(rf"{dst_filedirpath}/output__depth.npy", TH3Obj_np)
+        util.save_npdata(rf"{dst_filedirpath}/run_ls_lumi_df.npy", run_ls_lumi_df.reset_index(drop=False).to_records(index=False))
+        util.save_json(rf"{dst_filedirpath}/meta_data.json", meta_data)
     
     print("done!")
 
@@ -207,15 +207,15 @@ def prepare_explore_datastet(np_filedirpath, sys_sel="hbhe", runids=[], ls_range
     explore_data_summary_list = []
     run_profile_dict = {}
     for root_id in tqdm(runids):
-        run_filedirpath = rf"{np_filedirpath}\{sys_sel}_master_npdataset\Run{root_id}"
+        run_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
         
-        meta_data = util.load_json(rf"{run_filedirpath}\meta_data.json")
+        meta_data = util.load_json(rf"{run_filedirpath}/meta_data.json")
         if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
             continue
 
-        TH3Obj_np = util.load_npdata(rf"{run_filedirpath}\output__depth.npy")
+        TH3Obj_np = util.load_npdata(rf"{run_filedirpath}/output__depth.npy")
         print(TH3Obj_np.shape)
-        run_ls_lumi_df = util.load_npdata(rf"{run_filedirpath}\run_ls_lumi_df.npy")
+        run_ls_lumi_df = util.load_npdata(rf"{run_filedirpath}/run_ls_lumi_df.npy")
         run_ls_lumi_df = pd.DataFrame.from_records(run_ls_lumi_df).set_index("ls")
         TH3Obj_np, run_ls_lumi_df = slice_digimaps_lumisections(TH3Obj_np, ls_range, run_ls_lumi_df=run_ls_lumi_df, run_setting_vars=["NumEvents"])
         
@@ -241,12 +241,12 @@ def prepare_explore_datastet(np_filedirpath, sys_sel="hbhe", runids=[], ls_range
     explore_meta_data.update(run_profile_dict)
     explore_meta_data
 
-    dst_filedirpath = rf"{np_filedirpath}\{sys_sel}_explore_dataset"
+    dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_explore_dataset"
     if not os.path.exists(dst_filedirpath):
         os.makedirs(dst_filedirpath)
-    util.save_npdata(rf"{dst_filedirpath}\explore_data.npy", explore_data)
-    util.save_json(rf"{dst_filedirpath}\explore_meta_data.json", explore_meta_data)
-    util.save_csv(rf"{dst_filedirpath}\explore_data_summary.csv", explore_data_summary)
+    util.save_npdata(rf"{dst_filedirpath}/explore_data.npy", explore_data)
+    util.save_json(rf"{dst_filedirpath}/explore_meta_data.json", explore_meta_data)
+    util.save_csv(rf"{dst_filedirpath}/explore_data_summary.csv", explore_data_summary)
 
     print("done!")
     return dst_filedirpath
@@ -256,12 +256,12 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
     print("dataset_visualization...")
 
     # need "hcal_digimap_3d_meta_template" for plotting purpose to reformat the axes ieta, iphi and depth
-    explore_data = util.load_npdata(rf"{data_filedirpath}\explore_data.npy")
+    explore_data = util.load_npdata(rf"{data_filedirpath}/explore_data.npy")
     explore_data.shape
-    explore_data_summary = util.load_csv(rf"{data_filedirpath}\explore_data_summary.csv", index_col=0)
+    explore_data_summary = util.load_csv(rf"{data_filedirpath}/explore_data_summary.csv", index_col=0)
     explore_data_summary.shape
     explore_data_summary.head()
-    explore_meta_data = util.load_json(rf"{data_filedirpath}\\explore_meta_data.json")
+    explore_meta_data = util.load_json(rf"{data_filedirpath}/explore_meta_data.json")
     explore_meta_data
 
     # ls_sel = 5
@@ -342,10 +342,10 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
 ### Training and Testing Data sets
 def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], runids=[], isnormalize=True, datanametag="train"):
     """
-    data_filedirpath = rf"{data_path}\HBHE\train_dataset"
-    train_data = util.load_npdata(rf"{data_filedirpath}\train_data.npy")
+    data_filedirpath = rf"{data_path}/HBHE/train_dataset"
+    train_data = util.load_npdata(rf"{data_filedirpath}/train_data.npy")
     train_data.shape
-    train_meta_data = util.load_json(rf"{data_filedirpath}\\train_meta_data.json")
+    train_meta_data = util.load_json(rf"{data_filedirpath}/train_meta_data.json")
     train_meta_data
 
     ls_sel = 5
@@ -369,15 +369,15 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
     meta_data = {"ls_range_sel": ls_range, "runids_sel": runids}
     run_profile_dict = {}
     for root_id in runids:
-        run_filedirpath = rf"{np_filedirpath}\{sys_sel}_master_npdataset\Run{root_id}"
-        meta_data = util.load_json(rf"{run_filedirpath}\meta_data.json")
+        run_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
+        meta_data = util.load_json(rf"{run_filedirpath}/meta_data.json")
 
         if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
             continue
 
-        TH3Obj_np = util.load_npdata(rf"{run_filedirpath}\output__depth.npy")
+        TH3Obj_np = util.load_npdata(rf"{run_filedirpath}/output__depth.npy")
         print(TH3Obj_np.shape)
-        run_ls_lumi_df = util.load_npdata(rf"{run_filedirpath}\run_ls_lumi_df.npy")
+        run_ls_lumi_df = util.load_npdata(rf"{run_filedirpath}/run_ls_lumi_df.npy")
         run_ls_lumi_df = pd.DataFrame.from_records(run_ls_lumi_df).set_index("ls")
         TH3Obj_np, run_ls_lumi_df = slice_digimaps_lumisections(TH3Obj_np, ls_range, run_ls_lumi_df=run_ls_lumi_df, run_setting_vars=["NumEvents"])
         
@@ -396,11 +396,11 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
     meta_data.update(run_profile_dict)
     print(meta_data)
 
-    dst_filedirpath = rf"{np_filedirpath}\{sys_sel}_{datanametag}_dataset"
+    dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_{datanametag}_dataset"
     if not os.path.exists(dst_filedirpath):
         os.makedirs(dst_filedirpath)
-    util.save_npdata(rf"{dst_filedirpath}\{datanametag}_data.npy", model_data)
-    util.save_json(rf"{dst_filedirpath}\{datanametag}_meta_data.json", meta_data)
+    util.save_npdata(rf"{dst_filedirpath}/{datanametag}_data.npy", model_data)
+    util.save_json(rf"{dst_filedirpath}/{datanametag}_meta_data.json", meta_data)
 
     print("done!")
     return dst_filedirpath
@@ -412,14 +412,14 @@ if __name__ == '__main__':
     # load subdetector mask
     subdetector_name = "hbhe"
     try:
-        subdetector_mask = util.load_npdata(rf"{data_path}\HCAL_CONFIG\{subdetector_name}_segmentation_config_mask.npy").astype(bool)
+        subdetector_mask = util.load_npdata(rf"{data_path}/HCAL_CONFIG/{subdetector_name}_segmentation_config_mask.npy").astype(bool)
         print(f"hcal segmentation map is loaded: {subdetector_mask.shape}")
     except Exception as ex:
         print(ex)
         subdetector_mask = None
 
-    root_filedirpath = rf"/eos/cms/store/user/salim/ZeroBias/"
-    np_filedirpath = rf"{data_path}\HBHE"
+    root_filedirpath = rf"../data/ZeroBias/"
+    np_filedirpath = rf"{data_path}/HBHE"
 
     # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     runids = [355456, 355680]
@@ -441,10 +441,10 @@ if __name__ == '__main__':
 
 
     # visualization
-    # test_dataset_filedirpath = rf"{data_path}\HBHE\he_train_dataset"
-    train_data = util.load_npdata(rf"{test_dataset_filedirpath}\train_data.npy")
+    # test_dataset_filedirpath = rf"{data_path}/HBHE/he_train_dataset"
+    train_data = util.load_npdata(rf"{test_dataset_filedirpath}/train_data.npy")
     train_data.shape
-    train_meta_data = util.load_json(rf"{test_dataset_filedirpath}\train_meta_data.json")
+    train_meta_data = util.load_json(rf"{test_dataset_filedirpath}/train_meta_data.json")
     train_meta_data
 
     ls_sel = 5

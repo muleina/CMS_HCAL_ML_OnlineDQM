@@ -22,8 +22,7 @@ import matplotlib.pyplot as plt
 
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
-data_path = "/eos/user/a/aguvenli/Dqm/CMSSW_13_2_5_patch1/src/CMS_HCAL_ML_OnlineDQM/data"
-#os.path.abspath(os.path.dirname(current_path)+"/data")
+data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
 print(data_path)
 sys.path.append(data_path)
 
@@ -189,8 +188,8 @@ def save_seg_mask(subdetector_name, filedirpath, hcal_subdetector_seg_mask, isem
         # remove from mask the zero data segement
         hcal_subdetector_seg_mask[np.array([14, 49]), :, 0] = False
 
-    util.save_npdata(rf"{filedirpath}\{subdetector_name}_segmentation_config_mask", hcal_subdetector_seg_mask)
-    plot_subdetector_seg_mask(hcal_subdetector_seg_mask, filepath=rf"{filedirpath}\{subdetector_name}_segmentation_config_mask.jpg", issave=True)
+    util.save_npdata(rf"{filedirpath}/{subdetector_name}_segmentation_config_mask", hcal_subdetector_seg_mask)
+    plot_subdetector_seg_mask(hcal_subdetector_seg_mask, filepath=rf"{filedirpath}/{subdetector_name}_segmentation_config_mask.jpg", issave=True)
 
 def generate_mask():
 
@@ -198,7 +197,7 @@ def generate_mask():
     # subdetector_name = "hf" # not included in hcal_segmentation_info.csv
 
     hcal_config_datafilepath_csv = rf"{data_path}/HCAL_CONFIG/hcal_segmentation_info.csv"
-    
+
     subdetector_name = "he"
 
     hcal_seg_info_df = load_seg_map(hcal_config_datafilepath_csv)
@@ -207,7 +206,7 @@ def generate_mask():
 
     hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=7)
 
-    save_seg_mask(subdetector_name, rf"{data_path}\HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
+    save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
 
     subdetector_name = "hb"
@@ -217,7 +216,7 @@ def generate_mask():
 
     hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=4)
 
-    save_seg_mask(subdetector_name, rf"{data_path}\HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
+    save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
 if __name__ == '__main__':
     generate_mask()

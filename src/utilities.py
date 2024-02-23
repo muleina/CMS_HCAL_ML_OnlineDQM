@@ -79,7 +79,7 @@ def save_csv(filepath, df, index=True, ignore_format=False):
 
 def load_csv(filepath, index_col=None, filepath_full=None, **kwargs):
     print('loading ', filepath)
-    return pd.read_csv(filepath.lstrip("//"), index_col=index_col, **kwargs)
+    return pd.read_csv(filepath, index_col=index_col, **kwargs)
 
 def save_npdata(filepath, data):
     print(filepath)

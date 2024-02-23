@@ -236,7 +236,7 @@ def rootfile_loader(filepath, depth_size=8, isrun_setting=True, **kwargs):
 if __name__ == '__main__':
     # Example
     # set file path
-    filepath = r"/eos/cms/store/user/salim/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run360019/240220_100525/0000/output_2.root" #change path to your local path
+    filepath = r"../data/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run360019/240220_100525/0000/output_2.root" #change path to your local path
 
     # without plots, faster processing
     TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=False)

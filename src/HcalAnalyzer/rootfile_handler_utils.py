@@ -36,9 +36,9 @@ sns.set()
 
 
 current_path = os.path.abspath(os.path.dirname(__file__))
-data_path = "{}//data//".format(os.path.dirname(current_path))
-dataset = "HCAL_ONLINE_DQM//DIGI_OCCUPANCY_CUT"
-root_dirpath = data_path + "//" + dataset
+data_path = "{}/data/".format(os.path.dirname(current_path))
+dataset = "HCAL_ONLINE_DQM/DIGI_OCCUPANCY_CUT"
+root_dirpath = data_path + "/" + dataset
 load_dir = root_dirpath
 save_dir = root_dirpath
 
@@ -72,7 +72,7 @@ class TH3RootHandler():
         self.meta["yaxis"]["label"] = self.TH3Obj.GetYaxis().GetTitle()
         self.meta["zaxis"]["label"] = self.TH3Obj.GetZaxis().GetTitle()
 
-    def extract_TH(self, tree_hist_tag="HcalDigiAnalyzer/hist3D") -> None:
+    def extract_TH(self, tree_hist_tag="Hcal4DQMAnalyzer/hist3D") -> None:
         '''
         TH3Obj : TH3 object
         tree_hist_tag: tree path of the target TH3I node
@@ -105,19 +105,19 @@ class TH3RootHandler():
 
         # ls
         self.meta["xaxis"]["values"] = np.arange(
-            self.xaxis_lim[0], self.xaxis_lim[1]+1, np.diff(self.xaxis_lim)//self.xaxis_N).astype(int)
+            self.xaxis_lim[0], self.xaxis_lim[1]+1, np.diff(self.xaxis_lim)/self.xaxis_N).astype(int)
         # ieta
         # self.meta["yaxis"]["values"] = np.array(
-        #     tuple(np.arange(self.yaxis_lim[0], 0, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)) +
-        #     tuple(np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)))
-        self.meta["yaxis"]["values"] = np.arange(self.yaxis_lim[0], np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)) 
+        #     tuple(np.arange(self.yaxis_lim[0], 0, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)) +
+        #     tuple(np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)))
+        self.meta["yaxis"]["values"] = np.arange(self.yaxis_lim[0], np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)) 
         self.meta["yaxis"]["values"] = self.meta["yaxis"]["values"][self.meta["yaxis"]["values"]!=0]
         self.meta["zaxis"]["values"] = np.arange(
-            self.zaxis_lim[0]+1, self.zaxis_lim[1]+1, np.diff(self.zaxis_lim)//self.zaxis_N).astype(int)  # iphi 1-72 but data returns 0-72
+            self.zaxis_lim[0]+1, self.zaxis_lim[1]+1, np.diff(self.zaxis_lim)/self.zaxis_N).astype(int)  # iphi 1-72 but data returns 0-72
 
-        # self.ls_arr = np.arange(self.xaxis_lim[0], self.xaxis_lim[1], np.diff(self.xaxis_lim)//self.xaxis_N).astype(int)
-        # self.ieta_arr = np.arange(self.yaxis_lim[0], self.yaxis_lim[1], np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)
-        # self.iphi_arr = np.arange(self.zaxis_lim[0], self.zaxis_lim[1], np.diff(self.zaxis_lim)//self.zaxis_N).astype(int)
+        # self.ls_arr = np.arange(self.xaxis_lim[0], self.xaxis_lim[1], np.diff(self.xaxis_lim)/self.xaxis_N).astype(int)
+        # self.ieta_arr = np.arange(self.yaxis_lim[0], self.yaxis_lim[1], np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)
+        # self.iphi_arr = np.arange(self.zaxis_lim[0], self.zaxis_lim[1], np.diff(self.zaxis_lim)/self.zaxis_N).astype(int)
 
     def convert_TH_to_numpy(self):
         self.TH3Obj_np = convert_run_digihistroot_to_nparray(self.TH3Obj)
@@ -252,7 +252,7 @@ class TH3UpRootHandler():
         self.meta["zaxis"]["label"] = "iphi"
 
 
-    def extract_TH(self, tree_hist_tag="HcalDigiAnalyzer/hist3D") -> None:
+    def extract_TH(self, tree_hist_tag="Hcal4DQMAnalyzer/hist3D") -> None:
         '''
         TH3Obj : TH3 object
         tree_hist_tag: tree path of the target TH3I node
@@ -411,13 +411,13 @@ def removesuffix(s, suffix):
 
 
 def join_path(path_list=[]):
-    return os.path.join(*[removesuffix(removesuffix(path, "//"), "/") for path in path_list])+"//"
+    return os.path.join(*[removesuffix(removesuffix(path, "/"), "/") for path in path_list])+"/"
 
 
 def save_npdata(filename, data, filepath=None):
     if not filepath:
         filepath = save_dir
-    filepath = "{}//".format(removesuffix(filepath, "//"))
+    filepath = "{}/".format(removesuffix(filepath, "/"))
     filename = "{}.npy".format(removesuffix(filename, ".npy"))
     print(filepath + filename)
     np.save(filepath + filename, data)
@@ -426,7 +426,7 @@ def save_npdata(filename, data, filepath=None):
 def load_npdata(filename, filepath=None):
     if not filepath:
         filepath = load_dir
-    filepath = "{}//".format(removesuffix(filepath, "//"))
+    filepath = "{}/".format(removesuffix(filepath, "/"))
     filename = "{}.npy".format(removesuffix(filename, ".npy"))
 
     print(filepath + filename)
@@ -437,7 +437,7 @@ def load_npdata(filename, filepath=None):
 def save_csv(filename, df, filepath=None, index=True, ignore_format=False):
     if not filepath:
         filepath = save_dir
-    filepath = "{}//".format(removesuffix(filepath, "//"))
+    filepath = "{}/".format(removesuffix(filepath, "/"))
     filename = "{}.csv".format(removesuffix(filename, ".csv"))
 
     print('saving ', filepath + filename)
@@ -461,7 +461,7 @@ def save_json(filename, datadic, filepath=None):
 
     if not filepath:
         filepath = save_dir
-    filepath = "{}//".format(removesuffix(filepath, "//"))
+    filepath = "{}/".format(removesuffix(filepath, "/"))
     filename = "{}.json".format(removesuffix(filename, ".json"))
 
     print("saving: ", filepath)
@@ -474,7 +474,7 @@ def save_json(filename, datadic, filepath=None):
 def load_json(filename, filepath=None):
     if not filepath:
         filepath = load_dir
-    filepath = "{}//".format(removesuffix(filepath, "//"))
+    filepath = "{}/".format(removesuffix(filepath, "/"))
     filename = "{}.json".format(removesuffix(filename, ".json"))
     print("loading: ", filepath)
     with open(filepath + filename, 'r') as fhandle:
@@ -484,12 +484,12 @@ def load_json(filename, filepath=None):
     return data_dict
 
 
-def load_root_file(filename=None, dirpath=None, filepath=None, root_loader="ROOT"):
+def load_root_file(filename=None, dirpath=None, filepath=None, root_loader="uproot"):
     print("load_root_file...")
     if not filepath:
         if not dirpath:
             dirpath = data_path
-        dirpath = "{}//".format(removesuffix(dirpath, "//"))
+        dirpath = "{}/".format(removesuffix(dirpath, "/"))
         filename = "{}.root".format(removesuffix(filename, ".root"))
         filepath = dirpath + filename
     else:
@@ -509,7 +509,7 @@ def load_root_file(filename=None, dirpath=None, filepath=None, root_loader="ROOT
     '''
     if root_loader == "uproot":
         TFileObj_uproot = uproot.open(filepath)
-        # e.g. {'HcalDigiAnalyzer;1': 'TDirectory', 'HcalDigiAnalyzer/hist3D;1': 'TH3I'}
+        # e.g. {'Hcal4DQMAnalyzer;1': 'TDirectory', 'Hcal4DQMAnalyzer/hist3D;1': 'TH3I'}
         print(TFileObj_uproot.classnames())
 
         # hist_treepath = [key for key in TFileObj_uproot.classnames().keys()
@@ -517,10 +517,10 @@ def load_root_file(filename=None, dirpath=None, filepath=None, root_loader="ROOT
         return TFileObj_uproot, filepath
 
 
-def hist_extractor_from_rootfile(TFileObj, tree_tag="HcalDigiAnalyzer", hist_tag="hist3D", tree_hist_tag="HcalDigiAnalyzer/hist3D", root_loader="ROOT"):
-    # {'HcalDigiAnalyzer;1': 'TDirectory', 'HcalDigiAnalyzer/hist3D;1': 'TH3I'}
+def hist_extractor_from_rootfile(TFileObj, tree_tag="Hcal4DQMAnalyzer", hist_tag="hist3D", tree_hist_tag="Hcal4DQMAnalyzer/hist3D", root_loader="uproot"):
+    # {'Hcal4DQMAnalyzer;1': 'TDirectory', 'Hcal4DQMAnalyzer/hist3D;1': 'TH3I'}
     # TH3I is 3-D histogram with an int per channel (see TH1 documentation)}
-    # https://root.cern.ch/doc/master/classTH3I.html
+    # https:/root.cern.ch/doc/master/classTH3I.html
     print("hist_extractor_from_rootfile...")
     # tree = TFileObj.Get(tree_tag)
     if not tree_hist_tag:
@@ -865,7 +865,8 @@ def root_to_numpy_dataset_convert(root_filename=None, root_dirpath=None, filepat
         elif root_loader == "uproot":
             TH1RootObj = TH3UpRootHandler(
             run_profile=run_profile)
-
+        print("root file name:", root_filename)
+        print("root dir path:", root_dirpath)
         TH1RootObj.load_TFiledata(filename=root_filename, dirpath=root_dirpath, filepath=filepath, root_loader=root_loader)
         print(TH1RootObj.TFileObj, TH1RootObj.filepath)
         
@@ -985,7 +986,7 @@ def rootfile_loader(filename=None, filepath=None, root_loader="uproot"):
     print(filepath)
     # TH3RootObj = TH3RootHandler()
     # TH3RootObj.load_TFiledata(filepath=filepath)
-    # TH3RootObj.extract_TH(tree_hist_tag="HcalDigiAnalyzer/hist3D")
+    # TH3RootObj.extract_TH(tree_hist_tag="Hcal4DQMAnalyzer/hist3D")
 
     if root_loader == "ROOT":
         TH3RootObj = TH3RootHandler()
@@ -1021,15 +1022,15 @@ def rootfile_loader(filename=None, filepath=None, root_loader="uproot"):
 if __name__ == '__main__':
 
     # root_filepath = join_path([data_path, dataset]) + "QIE11DigiOccupancy.root"
-    root_dirpath = r"/eos/cms/store/user/salim/ZeroBias/"
-    root_filename = "output_2.root"
+    root_dirpath = r"/home/asugu/work/CMS_HCAL_ML_OnlineDQM/data/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run355456/240219_125944/0000/"
+    root_filename = "output_1.root"
 
     TH3RootObj = TH3RootHandler()
 
     TH3RootObj.load_TFiledata(filename=root_filename, dirpath=root_dirpath)
     print(TH3RootObj.TFileObj, TH3RootObj.filepath)
 
-    TH3RootObj.extract_TH(tree_hist_tag="HcalDigiAnalyzer/hist3D")
+    TH3RootObj.extract_TH(tree_hist_tag="Hcal4DQMAnalyzer/hist3D")
 
     TH3RootObj.plot_TH_root()
 
