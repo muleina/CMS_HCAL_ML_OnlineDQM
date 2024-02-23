@@ -144,7 +144,7 @@ def root_th3_with_lumi_to_numpy_convert(TH3RootObj,
         print(num_event_df.shape)
         if isplot and ("LumiSec" in tree_var):
             fig, ax = plt.subplots(figsize=(5, 3))
-            ax.plot(num_event_df["LS#"], num_event_df["NumEvents"], color='g')
+            ax.plot(num_event_df["LS#"].to_numpy(), num_event_df["NumEvents"].to_numpy(), color='g')
             plt.title("Number of Events")
             plt.xlabel("ls")
             plt.ylabel("value")
@@ -236,10 +236,10 @@ def rootfile_loader(filepath, depth_size=8, isrun_setting=True, **kwargs):
 if __name__ == '__main__':
     # Example
     # set file path
-    filepath = r"/eos/cms/store/user/salim/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run355769/240219_134736/0000/output_2.root" # change path to your local path
+    filepath = r"/eos/cms/store/user/salim/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run360019/240220_100525/0000/output_2.root" #change path to your local path
 
     # without plots, faster processing
     TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=False)
 
     # or with plots
-    # TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file
+    #TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file

@@ -22,7 +22,9 @@ import matplotlib.pyplot as plt
 
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
-data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
+data_path = "/eos/user/a/aguvenli/Dqm/CMSSW_13_2_5_patch1/src/CMS_HCAL_ML_OnlineDQM/data"
+#os.path.abspath(os.path.dirname(current_path)+"/data")
+print(data_path)
 sys.path.append(data_path)
 
 import utilities as util
@@ -195,7 +197,7 @@ def generate_mask():
     # subdetector_name = "ho" # not included in hcal_segmentation_info.csv
     # subdetector_name = "hf" # not included in hcal_segmentation_info.csv
 
-    hcal_config_datafilepath_csv = rf"{data_path}\HCAL_CONFIG\hcal_segmentation_info.csv"
+    hcal_config_datafilepath_csv = rf"{data_path}/HCAL_CONFIG/hcal_segmentation_info.csv"
     
     subdetector_name = "he"
 
