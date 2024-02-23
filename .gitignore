@@ -1,4 +1,5 @@
 /data/HBHE
+/data/ZeroBias
 /results
 */__pycache__*
 *.pkl

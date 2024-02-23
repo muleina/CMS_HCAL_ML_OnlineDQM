@@ -171,7 +171,7 @@ def digi_renormalizer(TH3Obj_np, normalizer_ls):
     return TH3Obj_np_norm
 
 ### Master Dataset
-def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel="hbhe", runids=[], depth_size=7, subdetector_mask=None):
+def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel="hbhe", runids=[], depth_size=8, subdetector_mask=None):
     print("prepare_npmaster_dataset_from_root...")
 
     subdetectors = ["he", "hb", "hbhe", "hf", "ho"]
@@ -180,7 +180,7 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
     depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size
 
     for root_id in tqdm(runids):
-        filepath = rf"{root_filedirpath}/Hcal4DQMAnalyzerCut20fC_Run{root_id}/output__depth.root"
+        filepath = rf"{root_filedirpath}/Hcal4DQMAnalyzerCut20fC_Run{root_id}/output_1.root"
         TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
 
         hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
@@ -266,6 +266,7 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
 
     # ls_sel = 5
     for d in range(explore_data.shape[-2]):
+        print("d is :",d)
         util.plot_2d_heatmap(explore_data[ls_sel, :, :, d, 0], 
                             axes_ticks=[hcal_digimap_3d_meta_template["xaxis"]["values"], hcal_digimap_3d_meta_template["yaxis"]["values"]], 
                             figsize=(4, 4), 
@@ -418,13 +419,13 @@ if __name__ == '__main__':
         print(ex)
         subdetector_mask = None
 
-    root_filedirpath = rf"../data/ZeroBias/"
+    root_filedirpath = rf"data/ZeroBias"
     np_filedirpath = rf"{data_path}/HBHE"
 
     # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
-    runids = [355456, 355680]
+    runids = [355456, 355769, 356077]
 
-    prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel=subdetector_name, runids=runids, depth_size=7, subdetector_mask=subdetector_mask)
+    prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel=subdetector_name, runids=runids, depth_size=8, subdetector_mask=subdetector_mask)
 
     explore_filedirpath = prepare_explore_datastet(np_filedirpath, sys_sel=subdetector_name, runids=runids, ls_range=[1, -1])
 
@@ -433,18 +434,18 @@ if __name__ == '__main__':
     
     # train_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     train_runids = runids
-    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 500], runids=train_runids, isnormalize=True, datanametag="train")
+    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 300], runids=train_runids, isnormalize=True, datanametag="train")
 
     # test_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     test_runids = runids
-    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[501, -1], runids=test_runids, isnormalize=True, datanametag="test")
+    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[301, -1], runids=test_runids, isnormalize=True, datanametag="test")
 
 
     # visualization
     # test_dataset_filedirpath = rf"{data_path}/HBHE/he_train_dataset"
-    train_data = util.load_npdata(rf"{test_dataset_filedirpath}/train_data.npy")
+    train_data = util.load_npdata(rf"{train_dataset_filedirpath}/train_data.npy")
     train_data.shape
-    train_meta_data = util.load_json(rf"{test_dataset_filedirpath}/train_meta_data.json")
+    train_meta_data = util.load_json(rf"{train_dataset_filedirpath}/train_meta_data.json")
     train_meta_data
 
     ls_sel = 5
