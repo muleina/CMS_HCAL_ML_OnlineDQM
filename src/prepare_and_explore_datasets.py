@@ -55,14 +55,20 @@ class HcalDQMProfile():
                 1, 30), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})
         
         elif self.sys_sel == "ho":
-            raise NotImplementedError
+            self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
+                1, 16), "iphi": np.arange(1, 73), "depth": np.arange(8, 9)})
             
         elif self.sys_sel == "hf":
-          raise NotImplementedError
-            
+            self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
+                31, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 5)})
+
+        elif self.sys_sel == "hbhehfho":
+            self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
+                1, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 9)})
+
         else:
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
-                1, 33), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})
+                1, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 9)})
 
     def TH3_to_Emap_adjust(self, TH3Obj_np):
         ieta_idx = TH3Obj_np.shape[1]//2
@@ -174,7 +180,7 @@ def digi_renormalizer(TH3Obj_np, normalizer_ls):
 def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel="hbhe", runids=[], depth_size=8, subdetector_mask=None):
     print("prepare_npmaster_dataset_from_root...")
 
-    subdetectors = ["he", "hb", "hbhe", "hf", "ho"]
+    subdetectors = ["he", "hb", "hbhe", "hf", "ho", "hbhehfho"]
     assert sys_sel in subdetectors, f"sys_sel name is not found in {subdetectors}."
 
     depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size

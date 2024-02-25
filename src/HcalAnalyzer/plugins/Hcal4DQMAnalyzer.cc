@@ -1,4 +1,4 @@
-// -*- C++ -*-
+// *- C++ -*-
 //
 // Package:    Hcal4DQMAnalyzer/Hcal4DQMAnalyzer
 // Class:      Hcal4DQMAnalyzer
@@ -40,7 +40,6 @@
 #include "DataFormats/EcalDigi/interface/EcalDigiCollections.h"
 #include "DataFormats/HcalRecHit/interface/HcalRecHitCollections.h"
 #include "DataFormats/HcalRecHit/interface/CaloRecHitAuxSetter.h"
-#include "DataFormats/HcalRecHit/test/HcalRecHitDump.cc"
 
 #include "CalibFormats/HcalObjects/interface/HcalDbService.h"
 #include "CalibFormats/HcalObjects/interface/HcalDbRecord.h"
@@ -56,6 +55,7 @@
 #include "TH3.h"
 #include "TTree.h"
 #include "TNtuple.h"
+//#include "HcalRecHitDump.h"
 
 //
 // class declaration
@@ -65,7 +65,7 @@
 // the template argument to the base class so the class inherits
 // from  edm::one::EDAnalyzer<>
 // This will improve performance in multithreaded jobs.
-
+using namespace std;
 
 class Hcal4DQMAnalyzer : public edm::one::EDAnalyzer<edm::one::SharedResources>  {
    public:
@@ -81,9 +81,11 @@ class Hcal4DQMAnalyzer : public edm::one::EDAnalyzer<edm::one::SharedResources> 
       virtual void endJob() override;
 
       // ----------member data ---------------------------
-      edm::EDGetTokenT<QIE11DigiCollection> qie11digisToken_;
-      edm::ESGetToken<HcalDbService, HcalDbRecord> hcalDbServiceToken_;
-      const HcalDbService* conditions;
+    edm::EDGetTokenT<QIE11DigiCollection> qie11digisToken_;
+    edm::EDGetTokenT<QIE10DigiCollection> _tokQIE10;
+    edm::EDGetTokenT<HODigiCollection> _tokHO;
+    edm::ESGetToken<HcalDbService, HcalDbRecord> hcalDbServiceToken_;
+    const HcalDbService* conditions;
 
       TH3I* hist3D_depth1;
       TH3I* hist3D_depth2;
@@ -92,10 +94,12 @@ class Hcal4DQMAnalyzer : public edm::one::EDAnalyzer<edm::one::SharedResources> 
       TH3I* hist3D_depth5;
       TH3I* hist3D_depth6;
       TH3I* hist3D_depth7;
+      TH3I* hist3D_depth8;       //
 
       TTree* evttree;
       int RunNum;
       int LumiSec;
+  //    int EventNum;      //
 };
 
 //
@@ -111,7 +115,10 @@ class Hcal4DQMAnalyzer : public edm::one::EDAnalyzer<edm::one::SharedResources> 
 //
 Hcal4DQMAnalyzer::Hcal4DQMAnalyzer(const edm::ParameterSet& iConfig)
  :
-  qie11digisToken_(consumes<QIE11DigiCollection>(iConfig.getUntrackedParameter<edm::InputTag>("tagQIE11", edm::InputTag("hcalDigis"))))
+    qie11digisToken_(consumes<QIE11DigiCollection>(iConfig.getUntrackedParameter<edm::InputTag>("tagQIE11", edm::InputTag("hcalDigis")))),
+    _tokQIE10(consumes<QIE10DigiCollection>(iConfig.getUntrackedParameter<edm::InputTag>("tagQIE10", edm::InputTag("hcalDigis")))),
+    _tokHO(consumes<HODigiCollection>(iConfig.getUntrackedParameter<edm::InputTag>("tagHO", edm::InputTag("hcalDigis"))))
+
 {
    //now do what ever initialization is needed
    hcalDbServiceToken_ = esConsumes<HcalDbService, HcalDbRecord>();
@@ -119,17 +126,19 @@ Hcal4DQMAnalyzer::Hcal4DQMAnalyzer(const edm::ParameterSet& iConfig)
    usesResource("TFileService");
    edm::Service<TFileService> fs;
 
-   hist3D_depth1 = fs->make<TH3I>("hist3D_depth1", "hist3D_depth1", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth2 = fs->make<TH3I>("hist3D_depth2", "hist3D_depth2", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth3 = fs->make<TH3I>("hist3D_depth3", "hist3D_depth3", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth4 = fs->make<TH3I>("hist3D_depth4", "hist3D_depth4", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth5 = fs->make<TH3I>("hist3D_depth5", "hist3D_depth5", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth6 = fs->make<TH3I>("hist3D_depth6", "hist3D_depth6", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
-   hist3D_depth7 = fs->make<TH3I>("hist3D_depth7", "hist3D_depth7", 2000, 0, 2000, 64, -32, 32, 72, 0, 72);
+   hist3D_depth1 = fs->make<TH3I>("hist3D_depth1", "hist3D_depth1", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth2 = fs->make<TH3I>("hist3D_depth2", "hist3D_depth2", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth3 = fs->make<TH3I>("hist3D_depth3", "hist3D_depth3", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth4 = fs->make<TH3I>("hist3D_depth4", "hist3D_depth4", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth5 = fs->make<TH3I>("hist3D_depth5", "hist3D_depth5", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth6 = fs->make<TH3I>("hist3D_depth6", "hist3D_depth6", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth7 = fs->make<TH3I>("hist3D_depth7", "hist3D_depth7", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
+   hist3D_depth8 = fs->make<TH3I>("hist3D_depth8", "hist3D_depth8", 2000, 0, 2000, 84, -42, 42, 72, 0, 72);
    evttree = fs->make<TTree>("evttree", "evttree");
    evttree->Branch("RunNum", &RunNum);
    evttree->Branch("LumiSec", &LumiSec);
-
+  // evttree->Branch("EventNum", &EventNum);
+   cout << "compiling" << endl;
 }
 
 
@@ -151,48 +160,106 @@ void
 Hcal4DQMAnalyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& iSetup)
 {
   using namespace edm;
-
+  
   long runid   = iEvent.id().run();
   long eventid = iEvent.id().event();
   long lumiid  = iEvent.id().luminosityBlock();
-
+  
   conditions = &iSetup.getData(hcalDbServiceToken_);
-
+  
   edm::Handle<QIE11DigiCollection> qie11Digis;
+  edm::Handle<HODigiCollection> c_ho;
+  edm::Handle<QIE10DigiCollection> c_QIE10;
+  
   bool gotQIE11Digis = iEvent.getByToken(qie11digisToken_, qie11Digis);
   if (!gotQIE11Digis)
-    std::cout << "Could not find HCAL QIE11Digis with tag: qie11Digis" << std::endl;
-
+      std::cout << "Could not find HCAL QIE11Digis with tag: qie11Digis" << std::endl;
+  
+  bool gotQIE10Digis = iEvent.getByToken(_tokQIE10, c_QIE10);
+  if (!gotQIE10Digis)
+      std::cout << "Could not find HCAL QIE10Digis with tag: qie10Digis" << std::endl;
+  
+  bool gotHODigis = iEvent.getByToken(_tokHO, c_ho);
+  if (!gotHODigis)
+      std::cout << "Could not find HCAL HODigis with tag: qieHODigis" << std::endl;
+  
+  
   for (QIE11DigiCollection::const_iterator it = qie11Digis->begin(); it != qie11Digis->end(); ++it) {
-    const QIE11DataFrame digi = static_cast<const QIE11DataFrame>(*it);
-
-    HcalDetId const& did = digi.detid();
-
-    if(did.subdet() != HcalEndcap && did.subdet() != HcalBarrel) continue;
-
-    const HcalQIECoder* channelCoder = conditions -> getHcalCoder(did);
-    const HcalQIEShape* shape = conditions -> getHcalShape(channelCoder);
-    HcalCoderDb coder(*channelCoder,*shape);
-    CaloSamples cs; coder.adc2fC(digi,cs);
-
-    float charge_ = 0.;
-    for(int i=0; i<digi.samples(); i++){
-      charge_ += cs[i];
-    }
-
-    if(charge_>20){
-      if(did.depth()==1) hist3D_depth1->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==2) hist3D_depth2->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==3) hist3D_depth3->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==4) hist3D_depth4->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==5) hist3D_depth5->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==6) hist3D_depth6->Fill(lumiid, did.ieta(), did.iphi());
-      if(did.depth()==7) hist3D_depth7->Fill(lumiid, did.ieta(), did.iphi());
-    }
+      const QIE11DataFrame digi = static_cast<const QIE11DataFrame>(*it);
+      
+      HcalDetId const& did = digi.detid();
+      
+      if(did.subdet() != HcalEndcap && did.subdet() != HcalBarrel) continue;
+      
+      const HcalQIECoder* channelCoder = conditions -> getHcalCoder(did);
+      const HcalQIEShape* shape = conditions -> getHcalShape(channelCoder);
+      HcalCoderDb coder(*channelCoder,*shape);
+      CaloSamples cs; coder.adc2fC(digi,cs);
+      
+      float charge_ = 0.;
+      for(int i=0; i<digi.samples(); i++){
+	      charge_ += cs[i];
+      }
+      
+      if(charge_>20){
+	  if(did.depth()==1) hist3D_depth1->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==2) hist3D_depth2->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==3) hist3D_depth3->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==4) hist3D_depth4->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==5) hist3D_depth5->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==6) hist3D_depth6->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==7) hist3D_depth7->Fill(lumiid, did.ieta(), did.iphi());
+      }
   }
+  
+  for (QIE10DigiCollection::const_iterator it = c_QIE10->begin(); it != c_QIE10->end(); ++it) {
+      const QIE10DataFrame digi = static_cast<const QIE10DataFrame>(*it);
+      HcalDetId const& did = digi.detid();
+      if (did.subdet() != HcalForward) {      continue;}
+      if (abs(did.ieta()) == 29 ) {      continue;}                              //
+      const HcalQIECoder* channelCoder = conditions -> getHcalCoder(did);
+      const HcalQIEShape* shape = conditions -> getHcalShape(channelCoder);
+      HcalCoderDb coder(*channelCoder,*shape);
+      CaloSamples cs; coder.adc2fC(digi,cs);
+      
+      float chargehf_ = 0.;
+      for(int i=0; i<digi.samples(); i++){
+	      chargehf_ += cs[i];
+      }
+      
+      if(chargehf_>20){
+	  if(did.depth()==1) hist3D_depth1->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==2) hist3D_depth2->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==3) hist3D_depth3->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==4) hist3D_depth4->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==5) hist3D_depth5->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==6) hist3D_depth6->Fill(lumiid, did.ieta(), did.iphi());
+	  if(did.depth()==7) hist3D_depth7->Fill(lumiid, did.ieta(), did.iphi());
+      }
+  }
+  
+  for (HODigiCollection::const_iterator it = c_ho->begin(); it != c_ho->end(); ++it) {
+      const HODataFrame digi = (const HODataFrame)(*it);
+      HcalDetId const& did = digi.id();
+      const HcalQIECoder* channelCoder = conditions -> getHcalCoder(did);
+      const HcalQIEShape* shape = conditions -> getHcalShape(channelCoder);
+      HcalCoderDb coder(*channelCoder,*shape);
+      CaloSamples cs; coder.adc2fC(digi,cs);
+      
+      float chargeho_ = 0.;
+      for(int i=0; i < digi.size(); i++){
+	      chargeho_ += cs[i];
+      }
+
+      if(chargeho_>20){
+	  if(did.depth()==4) hist3D_depth8->Fill(lumiid, did.ieta(), did.iphi());   //
+      }
+  }
+
 
   RunNum = runid;
   LumiSec = lumiid;
+  
   evttree->Fill();
 
 }

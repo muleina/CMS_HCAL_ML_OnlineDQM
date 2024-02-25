@@ -29,6 +29,8 @@ current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
 data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
 sys.path.append(data_path)
+data_dirpath = os.path.abspath(os.path.dirname(data_path)+"/HBHE/hbhe_test_dataset")
+print(data_dirpath)
 
 import utilities as util
 
@@ -306,9 +308,9 @@ class DatasetTemplate(Dataset):
 def dqm_dataset_loader(dataset_filedirpath, datanametag="train", **kwargs):
         print("dqm_dataset_loader...")
 
-        raw_data = util.load_npdata(rf"{dataset_filedirpath}\{datanametag}_data.npy")
+        raw_data = util.load_npdata(rf"{dataset_filedirpath}/{datanametag}_data.npy")
         raw_data.shape
-        meta_data = util.load_json(rf"{dataset_filedirpath}\{datanametag}_meta_data.json")
+        meta_data = util.load_json(rf"{dataset_filedirpath}/{datanametag}_meta_data.json")
 
         data_settings = {}
 
@@ -330,7 +332,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
     input_scaling_alg = kwargs.get("input_scaling_alg", None)
     memorysize = kwargs.get("memorysize", None)
     istrain = kwargs.get("istrain", True)
-    data_dirpath = kwargs.get("data_dirpath", data_path)
+    data_dirpath = kwargs.get("data_dirpath", data_dirpath)
     dataset = kwargs.get("dataset", "")
     data_filename = kwargs.get("data_filename", "train_dataset")
     trainnref_filename = kwargs.get("trainnref_filename", None)
@@ -376,7 +378,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
 
     # load subdetector mask
     try:
-        subdetector_mask = util.load_npdata(rf"{data_path}\HCAL_CONFIG\{subdetector_name}_segmentation_config_mask.npy").astype(bool)
+        subdetector_mask = util.load_npdata(rf"{data_path}/HCAL_CONFIG/{subdetector_name}_segmentation_config_mask.npy").astype(bool)
         print(f"hcal segmentation map is loaded: {subdetector_mask.shape}")
     except Exception as ex:
         print(ex)
@@ -419,7 +421,7 @@ if __name__ == '__main__':
                         # choices=['HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB'], 
                         default="",
                         help='data source selection')
-    parser.add_argument('-np', '--data_dirpath', default=None, type=str,
+    parser.add_argument('-np', '--data_dirpath', default=data_path, type=str,
                         help='data_dirpath path to prepare numpy dataset')
     parser.add_argument('-td', '--data_filename',
                         type=str, default='train_dataset',
@@ -447,7 +449,7 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python model_datasets.py -it -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_iid 
+# python model_datasets.py -it -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:/Users/mulugetawa/OneDrive - Universitetet i Agder/CERN/InductionProject/CMS_HCAL_ML_OnlineDQM/data/HBHE/he_train_dataset" -td he_train_dataset_iid 
 # TEST
 # python model_datasets.py -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_iid -tr he_train_dataset_iid
 

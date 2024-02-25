@@ -105,19 +105,19 @@ class TH3RootHandler():
 
         # ls
         self.meta["xaxis"]["values"] = np.arange(
-            self.xaxis_lim[0], self.xaxis_lim[1]+1, np.diff(self.xaxis_lim)/self.xaxis_N).astype(int)
+            self.xaxis_lim[0], self.xaxis_lim[1]+1, np.diff(self.xaxis_lim)//self.xaxis_N).astype(int)
         # ieta
         # self.meta["yaxis"]["values"] = np.array(
-        #     tuple(np.arange(self.yaxis_lim[0], 0, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)) +
-        #     tuple(np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)))
-        self.meta["yaxis"]["values"] = np.arange(self.yaxis_lim[0], np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)) 
+        #     tuple(np.arange(self.yaxis_lim[0], 0, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)) +
+        #     tuple(np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)))
+        self.meta["yaxis"]["values"] = np.arange(self.yaxis_lim[0], np.arange(1, self.yaxis_lim[1]+1, np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)) 
         self.meta["yaxis"]["values"] = self.meta["yaxis"]["values"][self.meta["yaxis"]["values"]!=0]
         self.meta["zaxis"]["values"] = np.arange(
-            self.zaxis_lim[0]+1, self.zaxis_lim[1]+1, np.diff(self.zaxis_lim)/self.zaxis_N).astype(int)  # iphi 1-72 but data returns 0-72
+            self.zaxis_lim[0]+1, self.zaxis_lim[1]+1, np.diff(self.zaxis_lim)//self.zaxis_N).astype(int)  # iphi 1-72 but data returns 0-72
 
-        # self.ls_arr = np.arange(self.xaxis_lim[0], self.xaxis_lim[1], np.diff(self.xaxis_lim)/self.xaxis_N).astype(int)
-        # self.ieta_arr = np.arange(self.yaxis_lim[0], self.yaxis_lim[1], np.diff(self.yaxis_lim)/self.yaxis_N).astype(int)
-        # self.iphi_arr = np.arange(self.zaxis_lim[0], self.zaxis_lim[1], np.diff(self.zaxis_lim)/self.zaxis_N).astype(int)
+        # self.ls_arr = np.arange(self.xaxis_lim[0], self.xaxis_lim[1], np.diff(self.xaxis_lim)//self.xaxis_N).astype(int)
+        # self.ieta_arr = np.arange(self.yaxis_lim[0], self.yaxis_lim[1], np.diff(self.yaxis_lim)//self.yaxis_N).astype(int)
+        # self.iphi_arr = np.arange(self.zaxis_lim[0], self.zaxis_lim[1], np.diff(self.zaxis_lim)//self.zaxis_N).astype(int)
 
     def convert_TH_to_numpy(self):
         self.TH3Obj_np = convert_run_digihistroot_to_nparray(self.TH3Obj)
@@ -1022,7 +1022,7 @@ def rootfile_loader(filename=None, filepath=None, root_loader="uproot"):
 if __name__ == '__main__':
 
     # root_filepath = join_path([data_path, dataset]) + "QIE11DigiOccupancy.root"
-    root_dirpath = r"/home/asugu/work/CMS_HCAL_ML_OnlineDQM/data/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run355456/240219_125944/0000/"
+    root_dirpath = r"/home/asugu/work/CMS_HCAL_ML_OnlineDQM/data/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run355456/"
     root_filename = "output_1.root"
 
     TH3RootObj = TH3RootHandler()
