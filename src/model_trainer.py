@@ -548,7 +548,7 @@ if __name__ == '__main__':
     ad_model_generator(**args)
 
 # non temporal
-# python model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_iid
+# python model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HEHB -dp "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data" -td HEHB_he_train_dataset_iid
 
 # temporal
-# python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+# python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HEHB -dp "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data" -td HEHB_he_train_dataset_ts

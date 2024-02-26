@@ -29,7 +29,7 @@ current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
 data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
 sys.path.append(data_path)
-data_dirpath = os.path.abspath(os.path.dirname(data_path)+"/HBHE/hbhe_test_dataset")
+data_dirpath = os.path.abspath(os.path.dirname(data_path)+"/data/HBHE/hbhe_test_dataset")
 print(data_dirpath)
 
 import utilities as util
@@ -332,7 +332,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
     input_scaling_alg = kwargs.get("input_scaling_alg", None)
     memorysize = kwargs.get("memorysize", None)
     istrain = kwargs.get("istrain", True)
-    data_dirpath = kwargs.get("data_dirpath", data_dirpath)
+    data_dirpath = kwargs.get("data_dirpath", data_path)
     dataset = kwargs.get("dataset", "")
     data_filename = kwargs.get("data_filename", "train_dataset")
     trainnref_filename = kwargs.get("trainnref_filename", None)
@@ -353,7 +353,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
                  }
 
     kwargs.update(kwargs_data)
-
+    print("data dirpath is:",data_dirpath)
     train_data, data_settings = dqm_dataset_loader(data_dirpath, datanametag="train" if istrain else "test")
     
     # util.print_dict(data_settings)
@@ -421,7 +421,7 @@ if __name__ == '__main__':
                         # choices=['HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB'], 
                         default="",
                         help='data source selection')
-    parser.add_argument('-np', '--data_dirpath', default=data_path, type=str,
+    parser.add_argument('-np', '--data_dirpath', default=data_dirpath, type=str,
                         help='data_dirpath path to prepare numpy dataset')
     parser.add_argument('-td', '--data_filename',
                         type=str, default='train_dataset',
@@ -449,9 +449,9 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python model_datasets.py -it -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:/Users/mulugetawa/OneDrive - Universitetet i Agder/CERN/InductionProject/CMS_HCAL_ML_OnlineDQM/data/HBHE/he_train_dataset" -td he_train_dataset_iid 
+# python model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhe_train_dataset" -td train_dataset_iid 
 # TEST
-# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_iid -tr he_train_dataset_iid
+# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhe_test_dataset" -td test_dataset_iid -tr train_dataset_iid
 
 
 # temporal
