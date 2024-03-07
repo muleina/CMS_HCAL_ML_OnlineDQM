@@ -135,7 +135,7 @@ def select_subdetector_seg_map(hcal_seg_info_df, subdetector="he"):
     return subdetector_seg_info_df
 
 ### Segementation mapper
-def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=7):
+def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=8):
 
     print("select_subdetector_seg_map...")
 

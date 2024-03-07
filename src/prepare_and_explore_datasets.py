@@ -18,7 +18,7 @@ import numpy as np, pandas as pd
 from tqdm import tqdm
 import seaborn as sns; sns.set()
 import matplotlib.pyplot as plt
-
+print(os.path.dirname(__file__))
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
 data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
@@ -56,7 +56,7 @@ class HcalDQMProfile():
         
         elif self.sys_sel == "ho":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
-                1, 16), "iphi": np.arange(1, 73), "depth": np.arange(8, 9)})
+                1, 16), "iphi": np.arange(1, 73), "depth": np.arange(8, 9)})     # ????? depth ?????
             
         elif self.sys_sel == "hf":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
@@ -190,7 +190,7 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
         TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
 
         hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
-        if sys_sel not in ["hbhe", None]:
+        if sys_sel not in ["hbhehfho", None]:
             TH3Obj_np = hcaldqmObj.get_segmented_data(TH3Obj_np, isemap_th3_adjust=True)
 
         dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
@@ -344,6 +344,9 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
 
     fig.show()
 
+    fig.savefig(f"{data_filedirpath}/explore_dataset.jpg")
+    plt.close(fig)
+
     print("done!")
 
 ### Training and Testing Data sets
@@ -417,7 +420,7 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
 if __name__ == '__main__':
 
     # load subdetector mask
-    subdetector_name = "hbhe"
+    subdetector_name = "hbhehfho"
     try:
         subdetector_mask = util.load_npdata(rf"{data_path}/HCAL_CONFIG/{subdetector_name}_segmentation_config_mask.npy").astype(bool)
         print(f"hcal segmentation map is loaded: {subdetector_mask.shape}")
@@ -460,6 +463,7 @@ if __name__ == '__main__':
                             axes_ticks=[hcal_digimap_3d_meta_template["xaxis"]["values"], hcal_digimap_3d_meta_template["yaxis"]["values"]], 
                             figsize=(4, 4), 
                             mask="positive", 
+                            save_path=train_dataset_filedirpath,
                             axes_labels=["ieta", "iphi"])
 
     util.plot_hist3d_heatmap(train_data[ls_sel, :, :, :, 0].transpose((0, 2, 1)), 
@@ -467,4 +471,5 @@ if __name__ == '__main__':
                          axes_labels=["ieta", "depth", "iphi"],
                          figsize=(6, 6), 
                          mask="positive", 
+                         save_path=train_dataset_filedirpath, 
                         )

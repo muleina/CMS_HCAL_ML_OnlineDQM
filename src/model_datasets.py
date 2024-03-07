@@ -449,9 +449,9 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhe_train_dataset" -td train_dataset_iid 
+# python model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_train_dataset" -td train_dataset_iid 
 # TEST
-# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhe_test_dataset" -td test_dataset_iid -tr train_dataset_iid
+# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
 
 
 # temporal
