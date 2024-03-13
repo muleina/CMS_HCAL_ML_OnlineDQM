@@ -115,7 +115,9 @@ def select_subdetector_seg_map(hcal_seg_info_df, subdetector="he"):
     print("!!!!!HEYHEYHEEEEY!!!!!!!!")
     subdetector_seg_info_df.head()
 
-    
+    if subdetector == 'ho':
+        subdetector_seg_info_df["type/depth"] = 8
+
    # display_columns_values(subdetector_seg_info_df)
 
     print("number of unique values: ", subdetector_seg_info_df.nunique())
@@ -219,7 +221,7 @@ def generate_mask():
 
     subdetector_seg_info_df = select_subdetector_seg_map(hcal_seg_info_df, subdetector=subdetector_name)
 
-    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=7)
+    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
@@ -229,7 +231,7 @@ def generate_mask():
 
     subdetector_seg_info_df = select_subdetector_seg_map(hcal_seg_info_df, subdetector=subdetector_name)
 
-    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=4)
+    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
@@ -238,7 +240,7 @@ def generate_mask():
 
     subdetector_seg_info_df = select_subdetector_seg_map(hcal_seg_info_df, subdetector=subdetector_name)
 
-    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=4)
+    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
@@ -247,7 +249,7 @@ def generate_mask():
 
     subdetector_seg_info_df = select_subdetector_seg_map(hcal_seg_info_df, subdetector=subdetector_name)
 
-    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=4)
+    hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 

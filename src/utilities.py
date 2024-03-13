@@ -119,7 +119,7 @@ def show_figure(fig):
     new_manager.canvas.figure = fig
     fig.set_canvas(new_manager.canvas)
 
-def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
+def plot_2d_heatmap_(input_data, mask="positive", save_path=None, **kwargs):
     '''
     input_data: is 2D numpy array or dataframe
     kwargs: vmin=None, vmax=None, cmap=None, center=None, robust=False, annot=None, fmt=".2g", annot_kws=None, linewidths=0, linecolor="white", cbar=True, cbar_kws=None, cbar_ax=None, square=False, xticklabels="auto", yticklabels="auto",
@@ -239,7 +239,7 @@ def plot_hist3d_heatmap_(input_data, mask="positive", **kwargs):
 
 
 
-def plot_2d_heatmap_(input_data, mask="positive", save_path=None, **kwargs):
+def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     '''
     input_data: is 2D numpy array or dataframe
     kwargs: vmin=None, vmax=None, cmap=None, center=None, robust=False, annot=None, fmt=".2g", annot_kws=None, linewidths=0, linecolor="white", cbar=True, cbar_kws=None, cbar_ax=None, square=False, xticklabels="auto", yticklabels="auto",
@@ -313,7 +313,7 @@ def plot_2d_heatmap_(input_data, mask="positive", save_path=None, **kwargs):
     g.set_title(title)
     
     if save_path is not None:
-        plt.savefig(f"{save_path}/2d_heatmap.jpg")
+        plt.savefig(f"{save_path}2d_heatmap.jpg")
     plt.show()
     
 def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
@@ -368,9 +368,9 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
     idx: value or array
     axis="ieta", iphi or "depth"
 
-    ieta_len = 64
+    ieta_len = 84
     iphi_len = 72
-    depth_len = 7
+    depth_len = 8
 
     hcal_he_seg_config = np.zeros((ieta_len, iphi_len, depth_len))
     for depth in he_depths:
@@ -387,7 +387,7 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
     '''
 
     idx = idx_input.copy() if isinstance(idx_input, np.ndarray) else idx_input
-    seg_len = {"ieta": 64, "iphi": 72, "depth": 8}
+    seg_len = {"ieta": 84, "iphi": 72, "depth": 8}
     hcal_side_ieta_len = seg_len["ieta"]//2
     isinput_array_type = True
     if isinstance(idx, list):

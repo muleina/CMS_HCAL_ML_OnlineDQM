@@ -456,7 +456,7 @@ if __name__ == '__main__':
 
 # temporal
 # TRAIN
-# python model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_ts 
+# python model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_train_dataset" -td train_dataset_ts 
 
 # TEST
-# python model_datasets.py -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_ts -tr he_train_dataset_ts
+# python model_datasets.py -s he -d ts -m 5 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_test_dataset" -td he_test_dataset_ts -tr train_dataset_ts

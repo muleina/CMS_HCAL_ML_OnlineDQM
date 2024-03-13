@@ -40,7 +40,7 @@ import utilities as util
 from model_datasets import * 
 from models_spatial import * 
 
-model_path_template = "{}//{}//model//{}"
+model_path_template = "{}/{}/model/{}"
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -338,16 +338,16 @@ def create_unique_model_filepath(model_alg, train_data):
 
     num_data_sources = np.max((len(train_data.source_files), 1))
     dataset_name = train_data.dataset_name.replace('/', '_')
-    model_dir = "//{}_m_{}_is_{}_ns_{}".format(
+    model_dir = "/{}_m_{}_is_{}_ns_{}".format(
         train_data.subdetector_name, train_data.memorysize, train_data.input_scaling_alg, num_data_sources)
 
     # unique model_id
     model_id = np.random.randint(10000, size=1)[0]
 
-    model_folder = "{}//{}_{}".format(model_dir, model_alg, model_id)
+    model_folder = "{}/{}_{}".format(model_dir, model_alg, model_id)
     while os.path.exists(model_path_template.format(result_path, dataset_name, model_folder)):
         model_id = np.random.randint(10000, size=1)[0]
-        model_folder = "{}//{}_{}".format(model_dir, model_alg, model_id)
+        model_folder = "{}/{}_{}".format(model_dir, model_alg, model_id)
 
     model_dirpath = model_path_template.format(result_path, dataset_name, model_folder)
     os.makedirs(model_dirpath, exist_ok=True)
@@ -391,7 +391,7 @@ def ad_model_generator(**kwargs):
         "rnn_model": "lstm",
         "shuffle": False,
         "isplot": False,
-        "num_epochs": 10,
+        "num_epochs": 30,
         "early_stop_epoch": 10,
         "verbose": 1,
         "learning_rate": 0.001,

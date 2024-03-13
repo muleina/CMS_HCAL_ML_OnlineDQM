@@ -44,7 +44,7 @@ class HcalDQMProfile():
         
         if self.sys_sel == "he":
             self.segment_region = kwargs.get("segment_region", {"ieta": np.arange(
-                16, 30), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})
+                16, 30), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})   
             
         elif self.sys_sel == "hb":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
@@ -56,7 +56,7 @@ class HcalDQMProfile():
         
         elif self.sys_sel == "ho":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
-                1, 16), "iphi": np.arange(1, 73), "depth": np.arange(8, 9)})     # ????? depth ?????
+                1, 16), "iphi": np.arange(1, 73), "depth": np.arange(8, 9)})               # depth?????
             
         elif self.sys_sel == "hf":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
@@ -463,7 +463,7 @@ if __name__ == '__main__':
                             axes_ticks=[hcal_digimap_3d_meta_template["xaxis"]["values"], hcal_digimap_3d_meta_template["yaxis"]["values"]], 
                             figsize=(4, 4), 
                             mask="positive", 
-                            save_path=train_dataset_filedirpath,
+                            save_path=f"{train_dataset_filedirpath}/depth_{d+1}_",
                             axes_labels=["ieta", "iphi"])
 
     util.plot_hist3d_heatmap(train_data[ls_sel, :, :, :, 0].transpose((0, 2, 1)), 
