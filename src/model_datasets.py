@@ -34,6 +34,55 @@ print(data_dirpath)
 
 import utilities as util
 
+def inject_anomalies(data, num_ls, num_locations, anomaly_type):
+    """
+    Inject anomalies into the digi-occupancy maps of the LSs.
+
+    Parameters:
+        data (numpy.ndarray): The original dataset containing digi-occupancy maps.
+        num_ls (int): The number of LSs to select randomly.
+        num_locations (int): The number of spatial locations to select randomly for each LS.
+        anomaly_type (str): Type of anomaly to inject. Options are 'dead', 'hot', or 'degrading'.
+
+    Returns:
+        numpy.ndarray: The dataset with anomalies injected.
+    """
+
+    # Step 1: Select a random set of LSs
+    ls_indices = np.random.choice(data.shape[0], size=num_ls, replace=False)
+
+    # Step 2: Inject anomalies into digi-occupancy maps
+    for _ in range(num_locations):
+        # Randomly select starting point for the block
+        start_eta_idx = np.random.randint(data.shape[1])  # Index along eta axis
+        start_phi_idx = np.random.randint(data.shape[2])  # Index along phi axis
+        depth_idx = np.random.randint(data.shape[3])
+
+        # Define the dimensions of the block (rectangle in ieta-iphi dimensions)
+        block_height = np.random.randint(1, data.shape[1] - start_eta_idx)  # Random height within bounds
+        block_width = np.random.randint(1, data.shape[2] - start_phi_idx)  # Random width within bounds
+
+        # Iterate over the selected LSs
+        for ls_idx in ls_indices:
+            # Inject anomalies within the block
+            for eta_idx in range(start_eta_idx, start_eta_idx + block_height):
+                for phi_idx in range(start_phi_idx, start_phi_idx + block_width):
+                    if anomaly_type == 'dead':
+                        # Set digi-occupancy to 0 (dead)
+                        data[ls_idx, eta_idx, phi_idx, depth_idx, 0] = 0
+                    elif anomaly_type == 'hot':
+                        # Set digi-occupancy to a high value (hot)
+                        data[ls_idx, eta_idx, phi_idx, depth_idx, 0] *= 2  # Adjust multiplier as needed
+
+            # For 'degrading' anomaly type, degrade the entire layer over consecutive lumisections
+                    elif anomaly_type == 'degrading':
+                        degradation_percentage = [0, 20, 40, 60, 80]  # Degrade by these percentages over 5 lumisections
+                        for ls_window, percentage in zip(range(5), degradation_percentage):
+                            if ls_idx + ls_window < data.shape[0]:
+                                data[ls_idx + ls_window, eta_idx, phi_idx, depth_idx, 0] *= (1 - percentage / 100)
+
+    return data
+
 def get_model_ts_data_spatial(data_np_nd, **kwargs):
     """
     slices on time window on the first dim=ls

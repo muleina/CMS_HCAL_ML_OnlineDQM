@@ -443,11 +443,11 @@ if __name__ == '__main__':
     
     # train_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     train_runids = runids
-    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 300], runids=train_runids, isnormalize=True, datanametag="train")
+    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 500], runids=train_runids, isnormalize=True, datanametag="train")
 
     # test_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     test_runids = runids
-    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[301, -1], runids=test_runids, isnormalize=True, datanametag="test")
+    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[501, -1], runids=test_runids, isnormalize=True, datanametag="test")
 
 
     # visualization
