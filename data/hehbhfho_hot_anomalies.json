@@ -1,82 +1,22 @@
 [
     {
         "degradation_percentage": 0,
-        "depth_idx": 7,
-        "rect_height": 5,
-        "rect_width": 9,
-        "start_eta_idx": 2,
-        "start_lumisection": 321,
-        "start_phi_idx": 54,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 2,
-        "rect_height": 7,
-        "rect_width": 8,
-        "start_eta_idx": 12,
-        "start_lumisection": 340,
-        "start_phi_idx": 15,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 7,
+        "depth_idx": 3,
         "rect_height": 3,
-        "rect_width": 4,
-        "start_eta_idx": 63,
-        "start_lumisection": 243,
-        "start_phi_idx": 66,
+        "rect_width": 6,
+        "start_eta_idx": 20,
+        "start_lumisection": 408,
+        "start_phi_idx": 65,
         "type": "hot"
     },
     {
         "degradation_percentage": 0,
-        "depth_idx": 6,
-        "rect_height": 10,
-        "rect_width": 4,
-        "start_eta_idx": 25,
-        "start_lumisection": 286,
-        "start_phi_idx": 47,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 6,
-        "rect_height": 12,
-        "rect_width": 1,
-        "start_eta_idx": 62,
-        "start_lumisection": 407,
-        "start_phi_idx": 28,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 1,
-        "rect_height": 3,
-        "rect_width": 5,
-        "start_eta_idx": 55,
-        "start_lumisection": 205,
-        "start_phi_idx": 43,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 2,
+        "depth_idx": 3,
         "rect_height": 7,
-        "rect_width": 5,
-        "start_eta_idx": 42,
-        "start_lumisection": 73,
-        "start_phi_idx": 59,
-        "type": "hot"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 0,
-        "rect_height": 13,
-        "rect_width": 1,
-        "start_eta_idx": 19,
-        "start_lumisection": 374,
-        "start_phi_idx": 69,
+        "rect_width": 7,
+        "start_eta_idx": 50,
+        "start_lumisection": 50,
+        "start_phi_idx": 37,
         "type": "hot"
     },
     {
@@ -84,19 +24,79 @@
         "depth_idx": 1,
         "rect_height": 4,
         "rect_width": 4,
-        "start_eta_idx": 30,
-        "start_lumisection": 140,
-        "start_phi_idx": 54,
+        "start_eta_idx": 71,
+        "start_lumisection": 150,
+        "start_phi_idx": 60,
         "type": "hot"
     },
     {
         "degradation_percentage": 0,
-        "depth_idx": 0,
-        "rect_height": 9,
-        "rect_width": 8,
-        "start_eta_idx": 2,
+        "depth_idx": 1,
+        "rect_height": 6,
+        "rect_width": 3,
+        "start_eta_idx": 75,
+        "start_lumisection": 217,
+        "start_phi_idx": 4,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 5,
+        "rect_height": 6,
+        "rect_width": 4,
+        "start_eta_idx": 24,
         "start_lumisection": 354,
-        "start_phi_idx": 42,
+        "start_phi_idx": 62,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 1,
+        "rect_height": 6,
+        "rect_width": 7,
+        "start_eta_idx": 36,
+        "start_lumisection": 267,
+        "start_phi_idx": 45,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 4,
+        "rect_height": 7,
+        "rect_width": 3,
+        "start_eta_idx": 6,
+        "start_lumisection": 420,
+        "start_phi_idx": 18,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 2,
+        "rect_height": 7,
+        "rect_width": 4,
+        "start_eta_idx": 25,
+        "start_lumisection": 330,
+        "start_phi_idx": 6,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 3,
+        "rect_height": 7,
+        "rect_width": 7,
+        "start_eta_idx": 6,
+        "start_lumisection": 235,
+        "start_phi_idx": 50,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 2,
+        "rect_height": 6,
+        "rect_width": 7,
+        "start_eta_idx": 5,
+        "start_lumisection": 109,
+        "start_phi_idx": 4,
         "type": "hot"
     }
 ]

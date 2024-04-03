@@ -50,15 +50,15 @@ def inject_anomalies(data, num_ls, anomaly_type, save_file):
 
     for ls_idx in ls_indices:
         depth_idx = np.random.randint(data.shape[3])  
-        start_eta_idx = np.random.randint(data.shape[1]-1)  
-        start_phi_idx = np.random.randint(data.shape[2]-1)  
+        start_eta_idx = np.random.randint(data.shape[1]-3)  
+        start_phi_idx = np.random.randint(data.shape[2]-3)  
         
-        rect_height = np.random.randint(1, min(data.shape[1] - start_eta_idx,10))  
-        rect_width = np.random.randint(1, min(data.shape[2] - start_phi_idx,10))  
+        rect_height = np.random.randint(3, min(data.shape[1] - start_eta_idx,10))  
+        rect_width = np.random.randint(3, min(data.shape[2] - start_phi_idx,10))  
 
         degradation_percentage = 0
         if anomaly_type == 'degrading':
-            degradation_percentage = np.random.choice([0, 20, 40, 60, 80])  
+            degradation_percentage = np.random.choice([20, 40, 60, 80])  
 
         anomaly_info = {
             "type": anomaly_type,
@@ -197,7 +197,7 @@ def slice_lumisections_range(data_input, ls_range:list, valid_ls_values:list=Non
             ls_sel = np.array([ls for ls in np.arange(ls_sel_ranges[0], ls_sel_ranges[1]+1) if ls in valid_ls_values])
         else:
             ls_sel = np.arange(ls_sel_ranges[0], ls_sel_ranges[1]+1)
-        print(ls_sel,"!!!!!!!!!!!!!!!!!!!")
+
         return data_input[ls_sel], ls_sel
     
     elif isinstance(data_input, list):
