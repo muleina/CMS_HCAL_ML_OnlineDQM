@@ -30,6 +30,65 @@ from hcalanalyzer_root_to_numpy import rootfile_loader
 
 hcal_digimap_3d_meta_template = util.load_json(rf"{data_path}/hcal_digimap_3d_meta_template.json")
 
+def inject_anomalies(data, num_ls, anomaly_type, save_file):
+    """
+    Inject anomalies into the digi-occupancy maps of the LSs.
+
+    Parameters:
+        data (numpy.ndarray): The original dataset containing digi-occupancy maps.
+        num_ls (int): The number of LSs to select randomly.
+        num_locations (int): The number of spatial locations to select randomly for each LS.
+        anomaly_type (str): Type of anomaly to inject. Options are 'dead', 'hot', or 'degrading'.
+        save_file (str): File path to save the location and type of anomalies.
+
+    Returns:
+        numpy.ndarray: The dataset with anomalies injected.
+    """
+
+    anomalies = []
+    ls_indices = np.random.choice(data.shape[0], size=num_ls, replace=False)
+
+    for ls_idx in ls_indices:
+        depth_idx = np.random.randint(data.shape[3])  
+        start_eta_idx = np.random.randint(data.shape[1]-1)  
+        start_phi_idx = np.random.randint(data.shape[2]-1)  
+        
+        rect_height = np.random.randint(1, min(data.shape[1] - start_eta_idx,10))  
+        rect_width = np.random.randint(1, min(data.shape[2] - start_phi_idx,10))  
+
+        degradation_percentage = 0
+        if anomaly_type == 'degrading':
+            degradation_percentage = np.random.choice([0, 20, 40, 60, 80])  
+
+        anomaly_info = {
+            "type": anomaly_type,
+            "start_lumisection": ls_idx,
+            "start_eta_idx": start_eta_idx,
+            "start_phi_idx": start_phi_idx,
+            "depth_idx": depth_idx,
+            "rect_height": rect_height,
+            "rect_width": rect_width,
+            "degradation_percentage": degradation_percentage
+        }
+        anomalies.append(anomaly_info)
+
+        for eta_idx in range(start_eta_idx, start_eta_idx + rect_height):
+            for phi_idx in range(start_phi_idx, start_phi_idx + rect_width):
+                if anomaly_type == 'dead':
+                    data[ls_idx, eta_idx, phi_idx, depth_idx, 0] = 0
+                elif anomaly_type == 'hot':
+                    data[ls_idx, eta_idx, phi_idx, depth_idx, 0] *= 5
+
+
+        if anomaly_type == 'degrading':
+            for ls_window in range(1, 6):  # Over 5 lumisections
+                if ls_idx + ls_window < data.shape[0]:
+                    data[ls_idx + ls_window, start_eta_idx:start_eta_idx + rect_height, start_phi_idx:start_phi_idx + rect_width, depth_idx, 0] *= (1 - (degradation_percentage / 100)) ** ls_window
+
+    util.save_json(f"{save_file}.json",anomalies)
+
+    return data
+
 ## Prepare Data sets
 
 class HcalDQMProfile():
@@ -138,7 +197,7 @@ def slice_lumisections_range(data_input, ls_range:list, valid_ls_values:list=Non
             ls_sel = np.array([ls for ls in np.arange(ls_sel_ranges[0], ls_sel_ranges[1]+1) if ls in valid_ls_values])
         else:
             ls_sel = np.arange(ls_sel_ranges[0], ls_sel_ranges[1]+1)
-
+        print(ls_sel,"!!!!!!!!!!!!!!!!!!!")
         return data_input[ls_sel], ls_sel
     
     elif isinstance(data_input, list):
@@ -406,6 +465,10 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
     meta_data.update(run_profile_dict)
     print(meta_data)
 
+    if datanametag == 'test':
+            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'hot', save_file="{}/hehbhfho_hot_anomalies".format(data_path))
+            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'dead', save_file="{}/hehbhfho_dead_anomalies".format(data_path))
+            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'degrading', save_file="{}/hehbhfho_degrading_anomalies".format(data_path))
     dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_{datanametag}_dataset"
     if not os.path.exists(dst_filedirpath):
         os.makedirs(dst_filedirpath)
@@ -443,11 +506,11 @@ if __name__ == '__main__':
     
     # train_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     train_runids = runids
-    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 500], runids=train_runids, isnormalize=True, datanametag="train")
+    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 300], runids=train_runids, isnormalize=True, datanametag="train")
 
     # test_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     test_runids = runids
-    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[501, -1], runids=test_runids, isnormalize=True, datanametag="test")
+    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[301, -1], runids=test_runids, isnormalize=True, datanametag="test")
 
 
     # visualization

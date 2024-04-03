@@ -1,0 +1,102 @@
+[
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 7,
+        "rect_height": 5,
+        "rect_width": 9,
+        "start_eta_idx": 2,
+        "start_lumisection": 321,
+        "start_phi_idx": 54,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 2,
+        "rect_height": 7,
+        "rect_width": 8,
+        "start_eta_idx": 12,
+        "start_lumisection": 340,
+        "start_phi_idx": 15,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 7,
+        "rect_height": 3,
+        "rect_width": 4,
+        "start_eta_idx": 63,
+        "start_lumisection": 243,
+        "start_phi_idx": 66,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 6,
+        "rect_height": 10,
+        "rect_width": 4,
+        "start_eta_idx": 25,
+        "start_lumisection": 286,
+        "start_phi_idx": 47,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 6,
+        "rect_height": 12,
+        "rect_width": 1,
+        "start_eta_idx": 62,
+        "start_lumisection": 407,
+        "start_phi_idx": 28,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 1,
+        "rect_height": 3,
+        "rect_width": 5,
+        "start_eta_idx": 55,
+        "start_lumisection": 205,
+        "start_phi_idx": 43,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 2,
+        "rect_height": 7,
+        "rect_width": 5,
+        "start_eta_idx": 42,
+        "start_lumisection": 73,
+        "start_phi_idx": 59,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 0,
+        "rect_height": 13,
+        "rect_width": 1,
+        "start_eta_idx": 19,
+        "start_lumisection": 374,
+        "start_phi_idx": 69,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 1,
+        "rect_height": 4,
+        "rect_width": 4,
+        "start_eta_idx": 30,
+        "start_lumisection": 140,
+        "start_phi_idx": 54,
+        "type": "hot"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 0,
+        "rect_height": 9,
+        "rect_width": 8,
+        "start_eta_idx": 2,
+        "start_lumisection": 354,
+        "start_phi_idx": 42,
+        "type": "hot"
+    }
+]

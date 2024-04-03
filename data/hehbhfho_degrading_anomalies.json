@@ -1,0 +1,102 @@
+[
+    {
+        "degradation_percentage": 20,
+        "depth_idx": 3,
+        "rect_height": 13,
+        "rect_width": 8,
+        "start_eta_idx": 56,
+        "start_lumisection": 189,
+        "start_phi_idx": 60,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 60,
+        "depth_idx": 2,
+        "rect_height": 1,
+        "rect_width": 9,
+        "start_eta_idx": 79,
+        "start_lumisection": 354,
+        "start_phi_idx": 59,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 20,
+        "depth_idx": 5,
+        "rect_height": 2,
+        "rect_width": 2,
+        "start_eta_idx": 68,
+        "start_lumisection": 278,
+        "start_phi_idx": 68,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 6,
+        "rect_height": 12,
+        "rect_width": 6,
+        "start_eta_idx": 35,
+        "start_lumisection": 317,
+        "start_phi_idx": 64,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 80,
+        "depth_idx": 4,
+        "rect_height": 14,
+        "rect_width": 11,
+        "start_eta_idx": 45,
+        "start_lumisection": 143,
+        "start_phi_idx": 22,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 60,
+        "depth_idx": 6,
+        "rect_height": 6,
+        "rect_width": 6,
+        "start_eta_idx": 10,
+        "start_lumisection": 9,
+        "start_phi_idx": 61,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 4,
+        "rect_height": 8,
+        "rect_width": 5,
+        "start_eta_idx": 19,
+        "start_lumisection": 383,
+        "start_phi_idx": 54,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 20,
+        "depth_idx": 1,
+        "rect_height": 14,
+        "rect_width": 2,
+        "start_eta_idx": 32,
+        "start_lumisection": 393,
+        "start_phi_idx": 68,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 3,
+        "rect_height": 1,
+        "rect_width": 2,
+        "start_eta_idx": 75,
+        "start_lumisection": 185,
+        "start_phi_idx": 55,
+        "type": "degrading"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 6,
+        "rect_height": 9,
+        "rect_width": 12,
+        "start_eta_idx": 48,
+        "start_lumisection": 33,
+        "start_phi_idx": 45,
+        "type": "degrading"
+    }
+]
