@@ -345,9 +345,6 @@ class DatasetTemplate(Dataset):
                     self.isdata_scaled = True
 
             elif self.input_scaler:
-                #data_np_nd = inject_anomalies(data_np_nd, num_ls = 5, anomaly_type = 'hot', save_file="{}/he_hot_anomalies".format(data_path))
-                #data_np_nd = inject_anomalies(data_np_nd, num_ls = 5, anomaly_type = 'dead', save_file="{}/he_dead_anomalies".format(data_path))
-                #data_np_nd = inject_anomalies(data_np_nd, num_ls = 5, anomaly_type = 'degrading', save_file="{}/he_degrading_anomalies".format(data_path))
 
                 print(f"transform data scaling using {self.input_scaling_alg}...")
                 # change shape into [samplexfeature_to_scale_dim] and scale data

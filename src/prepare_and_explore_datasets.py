@@ -46,7 +46,7 @@ def inject_anomalies(data, num_ls, anomaly_type, save_file):
     """
 
     anomalies = []
-    ls_indices = np.random.choice(data.shape[0], size=num_ls, replace=False)
+    ls_indices = np.random.choice(data.shape[0]-5, size=num_ls, replace=False)
 
     for ls_idx in ls_indices:
         depth_idx = np.random.randint(data.shape[3])  
@@ -77,13 +77,13 @@ def inject_anomalies(data, num_ls, anomaly_type, save_file):
                 if anomaly_type == 'dead':
                     data[ls_idx, eta_idx, phi_idx, depth_idx, 0] = 0
                 elif anomaly_type == 'hot':
-                    data[ls_idx, eta_idx, phi_idx, depth_idx, 0] *= 5
+                    data[ls_idx, eta_idx, phi_idx, depth_idx, 0] *= 2
 
 
         if anomaly_type == 'degrading':
             for ls_window in range(1, 6):  # Over 5 lumisections
                 if ls_idx + ls_window < data.shape[0]:
-                    data[ls_idx + ls_window, start_eta_idx:start_eta_idx + rect_height, start_phi_idx:start_phi_idx + rect_width, depth_idx, 0] *= (1 - (degradation_percentage / 100)) ** ls_window
+                    data[ls_idx + ls_window, start_eta_idx:start_eta_idx + rect_height, start_phi_idx:start_phi_idx + rect_width, depth_idx, 0] *= (degradation_percentage / 100) ** ls_window
 
     util.save_json(f"{save_file}.json",anomalies)
 
@@ -466,9 +466,9 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
     print(meta_data)
 
     if datanametag == 'test':
-            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'hot', save_file="{}/hehbhfho_hot_anomalies".format(data_path))
-            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'dead', save_file="{}/hehbhfho_dead_anomalies".format(data_path))
-            model_data = inject_anomalies(model_data, num_ls = 10, anomaly_type = 'degrading', save_file="{}/hehbhfho_degrading_anomalies".format(data_path))
+            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'hot', save_file="{}/hehbhfho_hot_anomalies".format(data_path))
+            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'dead', save_file="{}/hehbhfho_dead_anomalies".format(data_path))
+            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'degrading', save_file="{}/hehbhfho_degrading_anomalies".format(data_path))
     dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_{datanametag}_dataset"
     if not os.path.exists(dst_filedirpath):
         os.makedirs(dst_filedirpath)

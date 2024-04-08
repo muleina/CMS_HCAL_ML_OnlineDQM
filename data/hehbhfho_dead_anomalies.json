@@ -1,102 +1,52 @@
 [
     {
         "degradation_percentage": 0,
-        "depth_idx": 6,
-        "rect_height": 3,
-        "rect_width": 6,
-        "start_eta_idx": 80,
-        "start_lumisection": 314,
-        "start_phi_idx": 1,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 7,
-        "rect_height": 9,
-        "rect_width": 5,
-        "start_eta_idx": 25,
-        "start_lumisection": 117,
-        "start_phi_idx": 38,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 4,
-        "rect_height": 6,
-        "rect_width": 5,
-        "start_eta_idx": 56,
-        "start_lumisection": 75,
-        "start_phi_idx": 42,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 2,
-        "rect_height": 3,
-        "rect_width": 8,
-        "start_eta_idx": 45,
-        "start_lumisection": 231,
-        "start_phi_idx": 29,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 3,
-        "rect_height": 8,
-        "rect_width": 4,
-        "start_eta_idx": 74,
-        "start_lumisection": 45,
-        "start_phi_idx": 12,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 2,
-        "rect_height": 9,
-        "rect_width": 4,
-        "start_eta_idx": 32,
-        "start_lumisection": 389,
-        "start_phi_idx": 57,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 4,
-        "rect_height": 4,
-        "rect_width": 3,
-        "start_eta_idx": 21,
-        "start_lumisection": 87,
-        "start_phi_idx": 35,
-        "type": "dead"
-    },
-    {
-        "degradation_percentage": 0,
-        "depth_idx": 7,
-        "rect_height": 9,
+        "depth_idx": 1,
+        "rect_height": 5,
         "rect_width": 7,
-        "start_eta_idx": 40,
-        "start_lumisection": 329,
-        "start_phi_idx": 57,
+        "start_eta_idx": 66,
+        "start_lumisection": 264,
+        "start_phi_idx": 45,
+        "type": "dead"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 0,
+        "rect_height": 6,
+        "rect_width": 8,
+        "start_eta_idx": 19,
+        "start_lumisection": 31,
+        "start_phi_idx": 54,
         "type": "dead"
     },
     {
         "degradation_percentage": 0,
         "depth_idx": 1,
+        "rect_height": 8,
+        "rect_width": 3,
+        "start_eta_idx": 26,
+        "start_lumisection": 51,
+        "start_phi_idx": 60,
+        "type": "dead"
+    },
+    {
+        "degradation_percentage": 0,
+        "depth_idx": 0,
         "rect_height": 7,
         "rect_width": 9,
-        "start_eta_idx": 64,
-        "start_lumisection": 343,
-        "start_phi_idx": 37,
+        "start_eta_idx": 70,
+        "start_lumisection": 417,
+        "start_phi_idx": 17,
         "type": "dead"
     },
     {
         "degradation_percentage": 0,
-        "depth_idx": 1,
-        "rect_height": 7,
-        "rect_width": 7,
-        "start_eta_idx": 7,
-        "start_lumisection": 317,
-        "start_phi_idx": 24,
+        "depth_idx": 6,
+        "rect_height": 4,
+        "rect_width": 8,
+        "start_eta_idx": 3,
+        "start_lumisection": 15,
+        "start_phi_idx": 27,
         "type": "dead"
     }
 ]
