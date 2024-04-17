@@ -492,7 +492,7 @@ if __name__ == '__main__':
         subdetector_mask = None
 
     root_filedirpath = rf"data/ZeroBias"
-    np_filedirpath = rf"{data_path}/HBHE"
+    np_filedirpath = rf"{data_path}/HBHEHFHO"
 
     # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
     runids = [355456, 355769, 356077]
@@ -514,11 +514,16 @@ if __name__ == '__main__':
 
 
     # visualization
-    # test_dataset_filedirpath = rf"{data_path}/HBHE/he_train_dataset"
+    #test_dataset_filedirpath = rf"{data_path}/HBHEHFHO/he_train_dataset"
     train_data = util.load_npdata(rf"{train_dataset_filedirpath}/train_data.npy")
     train_data.shape
     train_meta_data = util.load_json(rf"{train_dataset_filedirpath}/train_meta_data.json")
     train_meta_data
+
+    test_data = util.load_npdata(rf"{test_dataset_filedirpath}/test_data.npy")
+    test_data.shape
+    test_meta_data = util.load_json(rf"{test_dataset_filedirpath}/test_meta_data.json")
+    test_meta_data
 
     ls_sel = 5
     for d in range(train_data.shape[-2]):

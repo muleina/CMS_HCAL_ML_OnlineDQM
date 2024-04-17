@@ -23,7 +23,6 @@ import matplotlib.pyplot as plt
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
 data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
-print(data_path)
 sys.path.append(data_path)
 
 import utilities as util
@@ -57,13 +56,12 @@ def load_seg_map(hcal_config_datafilepath_csv):
 
     print("load_seg_map...{hcal_config_datafilepath_csv}")
     hcal_seg_info_df = util.load_csv(hcal_config_datafilepath_csv)
-    print("HCAL segmentation in shape is: ", hcal_seg_info_df.shape)
+    print(hcal_seg_info_df.shape)
     hcal_seg_info_df.columns = hcal_seg_info_df.columns.str.strip()
-  #  hcal_seg_info_df.drop(columns=["#"], inplace=True)
+    hcal_seg_info_df.drop(columns=["#"], inplace=True)
     for col in hcal_seg_info_df.select_dtypes("object").columns:
-        print(col)
         hcal_seg_info_df[col] = hcal_seg_info_df[col].str.strip()
-    print("HCAL segmentation in shape is: ", hcal_seg_info_df.shape)
+    print(hcal_seg_info_df.shape)
     hcal_seg_info_df.head(10)
 
     #display_columns_values(hcal_seg_info_df)
@@ -77,12 +75,12 @@ def cleaning_seg_map(hcal_seg_info_df):
     
     print("cleaning_seg_map...")
     print(hcal_seg_info_df.shape)
-  #  hcal_seg_info_df = hcal_seg_info_df.loc[~hcal_seg_info_df["Det"].isin(["CALIB_HB", "CALIB_HE", "CALIB_HO", "CALIB_HF", "LASMON", "ZDC_RPD", "ZDC_EM", "ZDC_HAD", "HT"]), :]
-    print("HCAL segmentation in shape is: ", hcal_seg_info_df.shape)
+    hcal_seg_info_df = hcal_seg_info_df.loc[~hcal_seg_info_df["Det"].isin(["CALIB_HB", "CALIB_HE", "CALIB_HO", "CALIB_HF"]), :]
+    print(hcal_seg_info_df.shape)
 
     # there are some QIECH belongs to the depth of -999
-    hcal_seg_info_df = hcal_seg_info_df.loc[hcal_seg_info_df["Depth"] != -999 , :] 
-    print("HCAL segmentation in shape is: ", hcal_seg_info_df.shape)
+    hcal_seg_info_df = hcal_seg_info_df.loc[hcal_seg_info_df["type/depth"] != -999 , :] 
+    print(hcal_seg_info_df.shape)
 
     display_columns_values(hcal_seg_info_df)
     
@@ -102,55 +100,34 @@ def select_subdetector_seg_map(hcal_seg_info_df, subdetector="he"):
         raise "segmentation info is not found in the hcal_seg_map file for the selected subdetector."
     
     subdetector_seg_info_df["RBX_ID"] = subdetector_seg_info_df["RBX"].apply(lambda x: x[-2:]).astype("int8")
-
-   # subdetector_seg_info_df["RBX_ID"] = subdetector_seg_info_df["RBX"].apply(lambda x: int(x[-2:])).astype("int8")
-
-    sorted(subdetector_seg_info_df["RBX"].unique())
-
-
-    print(subdetector_seg_info_df["RBX_ID"])
-   # subdetector_seg_info_df["RBX_ID"] = subdetector_seg_info_df["fiber/slb"]
-    print("LOOK AT HERE")
-   
+    subdetector_seg_info_df["RBX_ID"] = subdetector_seg_info_df["RBX_ID"]*subdetector_seg_info_df["Side"]    ###
  
-    #sorted(subdetector_seg_info_df["RBX"].unique())
+    sorted(subdetector_seg_info_df["RBX"].unique())
     sorted(subdetector_seg_info_df["RBX_ID"].unique())
 
-    # subdetector_seg_info_df["RBX_ID"] = subdetector_seg_info_df["RBX_ID"]*subdetector_seg_info_df["Side"].apply(lambda x: 1 if x==1 else 2)
-    # subdetector_seg_info_df.head()
     subdetector_seg_info_df.shape
-    print("!!!!!HEYHEYHEEEEY!!!!!!!!")
-    subdetector_seg_info_df.head()
 
     if subdetector == 'ho':
-        subdetector_seg_info_df["Depth"] = 8
-
-   # display_columns_values(subdetector_seg_info_df)
+        subdetector_seg_info_df["type/depth"] = 8
+    
+    display_columns_values(subdetector_seg_info_df)
 
     print("number of unique values: ", subdetector_seg_info_df.nunique())
 
     print("detected unique values: ")
-    for col in ["Eta", "Phi", "Depth", "RBX_ID"]:
+    for col in ["Eta", "Phi", "type/depth","RBX_ID"]:
         print(f"{col}:", np.sort(subdetector_seg_info_df[col].unique()))
-
-    print("detected unique values: ")
-    for col in ["RBX_ID"]:
-        unique_values = subdetector_seg_info_df[col].unique()
-        counts = subdetector_seg_info_df[col].value_counts()
-        print(f"{col}:")
-        for value in np.sort(unique_values):
-            print(f"  {value}: {counts.get(value, 0)} occurrences")
-        
+    
     return subdetector_seg_info_df
 
 ### Segementation mapper
-def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_len=72, depth_len=8):
+def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8):
 
     print("select_subdetector_seg_map...")
 
     subdetector_seg_info_for_mask_df = subdetector_seg_info_df.copy()
 
-    seg_grp = subdetector_seg_info_for_mask_df.groupby(["Depth", "Eta"]).agg({"Phi": [set, np.size]}).sort_values(["Depth", "Eta"])
+    seg_grp = subdetector_seg_info_for_mask_df.groupby(["type/depth", "Eta"]).agg({"Phi": [set, np.size]}).sort_values(["type/depth", "Eta"])
 
     seg_grp.head()
 
@@ -173,7 +150,7 @@ def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=64, iphi_l
                                     util.segidx_arrayidx_mapper(iphi, axis="iphi", istoarray=True)[:, np.newaxis], 
                                     util.segidx_arrayidx_mapper(depth, axis="depth", istoarray=True)] = 1
             except Exception as ex:
-                print("non he segement: depth={}, ieta={}, iphi={}, flag: {}".format(depth, ieta, iphi, ex))
+                print("non he segement: depth={}, ieta={}, flag: {}".format(depth, ieta, ex))
     print(f"mask: {hcal_subdetector_seg_mask.shape}")
 
     hcal_subdetector_seg_mask.shape
@@ -219,8 +196,7 @@ def generate_mask():
     # subdetector_name = "ho" # not included in hcal_segmentation_info.csv
     # subdetector_name = "hf" # not included in hcal_segmentation_info.csv
 
-    hcal_config_datafilepath_csv = rf"{data_path}/HCAL_CONFIG/detector_segmentation.csv"   #  hcal_segmentation_info.csv
-    #HcalElectronicsMap_2023_data.csv
+    hcal_config_datafilepath_csv = rf"{data_path}/HCAL_CONFIG/segmentation.csv"
 
     subdetector_name = "he"
 
@@ -232,7 +208,7 @@ def generate_mask():
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
 
-"""
+
     subdetector_name = "hb"
     hcal_seg_info_df = load_seg_map(hcal_config_datafilepath_csv)
 
@@ -241,6 +217,7 @@ def generate_mask():
     hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
+
 
     subdetector_name = "ho"
     hcal_seg_info_df = load_seg_map(hcal_config_datafilepath_csv)
@@ -259,6 +236,6 @@ def generate_mask():
     hcal_subdetector_seg_mask = subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_len=72, depth_len=8)
 
     save_seg_mask(subdetector_name, rf"{data_path}/HCAL_CONFIG", hcal_subdetector_seg_mask, isemap_adjust=False)
-"""
+
 if __name__ == '__main__':
     generate_mask()

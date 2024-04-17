@@ -391,7 +391,7 @@ def ad_model_generator(**kwargs):
         "rnn_model": "lstm",
         "shuffle": False,
         "isplot": False,
-        "num_epochs": 30,
+        "num_epochs": 10,
         "early_stop_epoch": 10,
         "verbose": 1,
         "learning_rate": 0.001,
@@ -548,7 +548,7 @@ if __name__ == '__main__':
     ad_model_generator(**args)
 
 # non temporal
-# python3 model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HEHB -dp "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data" -td HEHB_he_train_dataset_iid
+# python3 model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td HBHEHFHO/he_train_dataset_iid
 
 # temporal
-# python3 model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HEHB -dp "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data" -td HEHB_he_train_dataset_ts
+# python3 model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td HBHEHFHO/he_train_dataset_ts

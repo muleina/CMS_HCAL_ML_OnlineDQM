@@ -58,6 +58,11 @@ def save_json(filepath, datadic):
                 return super(MyEncoder, self).default(obj)
 
     print("saving: ", filepath)
+    directory = os.path.dirname(filepath)
+    
+    # Create directory if it doesn't exist
+    if not os.path.exists(directory):
+        os.makedirs(directory)
     with open(filepath, 'w') as fhandle:
         fhandle.write(json.dumps(datadic, indent=4,
                                  sort_keys=True, cls=MyEncoder))
@@ -319,7 +324,7 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     
     if save_path is not None:
         plt.savefig(f"{save_path}2d_heatmap.jpg")
-    plt.show()
+   # plt.show()
     
 def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     figsize = kwargs.pop("figsize", (6, 6))
@@ -363,7 +368,7 @@ def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     cbar = fig.colorbar(ax_3d, orientation="horizontal", pad=1, cax=cax)
     if save_path is not None:
         plt.savefig(f"{save_path}/3d_heatmap.jpg")
-    plt.show()
+    #plt.show()
 
 
 

@@ -29,7 +29,7 @@ current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
 data_path = os.path.abspath(os.path.dirname(current_path)+"/data")
 sys.path.append(data_path)
-data_dirpath = os.path.abspath(os.path.dirname(data_path)+"/data/HBHE/hbhe_test_dataset")
+data_dirpath = os.path.abspath(os.path.dirname(data_path)+"/data/HBHEHFHO/hbhehfho_test_dataset")
 print(data_dirpath)
 
 import utilities as util
@@ -411,7 +411,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
     else:
         print("Testing Dataset preparation ....")
 
-    dataset_name = dataset.replace('/', '_')
+    dataset_name = dataset.replace('/', '/')
     train_arg = {
                  "datatype": datatype,
                  "memorysize": memorysize,
@@ -431,7 +431,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
                       })
 
     if not istrain:
-        train_data_ref = util.load_pickle("{}/{}_{}_{}.pkl".format(data_path,
+        train_data_ref = util.load_pickle("{}/{}/{}_{}.pkl".format(data_path,
             dataset_name, subdetector_name, trainnref_filename))
         
         train_arg["isclean_outlier"] = False
@@ -459,7 +459,7 @@ def prepare_model_temporal_torch_dataset(**kwargs):
     train_data.dataset_name = dataset_name
     train_data.subdetector_name = subdetector_name
 
-    util.save_pickle("{}/{}_{}_{}.pkl".format(data_path, 
+    util.save_pickle("{}/{}/{}_{}.pkl".format(data_path, 
         dataset_name, subdetector_name, data_filename), train_data)
 
 
@@ -507,7 +507,7 @@ if __name__ == '__main__':
 
 
     # checking prepare dataset
-    model_data_ts = util.load_pickle("{}/{}_{}_{}.pkl".format(data_path,
+    model_data_ts = util.load_pickle("{}/{}/{}_{}.pkl".format(data_path,
             args["dataset"].replace('/', '_'), args["subdetector_name"], args["data_filename"]))
 
     print(model_data_ts.shape())
@@ -516,14 +516,14 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_train_dataset" -td train_dataset_iid 
+# python3 model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_iid 
 # TEST
-# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
+# python3 model_datasets.py -s he -d ts -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
 
 
 # temporal
 # TRAIN
-# python model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_train_dataset" -td train_dataset_ts 
+# python3 model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_ts 
 
 # TEST
-# python model_datasets.py -s he -d ts -m 5 -is minmax -ds HEHB -np "/mnt/12TB/asu/work/CMS_HCAL_ML_OnlineDQM/data/HBHE/hbhehfho_test_dataset" -td he_test_dataset_ts -tr train_dataset_ts
+# python3 model_datasets.py -s he -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_ts -tr train_dataset_ts
