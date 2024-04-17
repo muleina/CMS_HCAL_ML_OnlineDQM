@@ -281,8 +281,13 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
         xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] = xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] + n_major_tick_gap -1
         yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
         xticklabels = hist_data.columns.tolist()[::n_major_tick_gap]
-     #   xticklabels[len(xticklabels)//2:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)-1+n_major_tick_gap::n_major_tick_gap]
-        xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
+
+        print("len xticklabels div 2: ",len(xticklabels)//2)
+        print("hist data shape 1: ", hist_data.shape[1])
+        print("n major tick gap: ", n_major_tick_gap)
+
+        xticklabels[(len(xticklabels)//2)+1:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)+1+n_major_tick_gap::n_major_tick_gap]
+     #   xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
     else:
         yticks = np.arange(0.5, hist_data.shape[0], 1)
         xticks = np.arange(0.5, hist_data.shape[1], 1)
@@ -290,7 +295,7 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
         xticks_major = np.arange(0.5, hist_data.shape[1], n_major_tick_gap//2)
         yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
         xticklabels = hist_data.columns.tolist()[::n_major_tick_gap//2]
-        xticklabels = xticklabels[:len(xticks_major)]   # added by Asu
+       # xticklabels = xticklabels[:len(xticks_major)]   # added by Asu
 
     if isinstance(cmap, list):
         cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
