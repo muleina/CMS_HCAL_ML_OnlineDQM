@@ -7,3 +7,4 @@
 *npy
 *.log.tar.gz
 /data/.DS_Store
+.DS_Store
