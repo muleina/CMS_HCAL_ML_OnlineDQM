@@ -6,3 +6,4 @@
 *.pkl
 *npy
 *.log.tar.gz
+/data/.DS_Store
