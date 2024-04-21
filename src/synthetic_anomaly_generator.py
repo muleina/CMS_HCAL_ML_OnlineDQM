@@ -357,6 +357,7 @@ class SyntheticDQMChannelAnomalyLoader():
         self.test_np_filename = test_np_filename
         self.dataset = kwargs.get("dataset", "")
         self.anml_gen_size = kwargs.get("anml_gen_size", "")
+        self.subdetector_name = kwargs.get("subdetector","")
 
     def load_health_ls_used_for_amnl_gen(self, **kwargs):
         anml_tag = kwargs.get("anml_tag", "")

@@ -1124,7 +1124,7 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             [4*latent_dim for i in range(self.e_num_nn_layers-1)])
         self.e_layer_num_inout_rnn.append(latent_dim)
         self.d_layer_num_inout_rnn = [
-            int(self.e_layer_num_inout_rnn[i]) for i in range(self.d_num_nn_layers, -1, -1)]
+            self.e_layer_num_inout_rnn[i] for i in range(self.d_num_nn_layers, -1, -1)]
 
         self.d_layer_num_inout_rnn[-1] = np.prod(self.d_layer_spatial_dim[0])*self.d_layer_num_inout[0]
 
@@ -1151,7 +1151,7 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.d_rnn = nn.ModuleList(
             [
                 SequentialCustom(
-                    self.rnn_module(input_size=self.d_layer_num_inout_rnn[i], hidden_size=self.d_layer_num_inout_rnn[i+1],
+                    self.rnn_module(input_size=self.d_layer_num_inout_rnn[i], hidden_size=int(self.d_layer_num_inout_rnn[i+1]),
                                     num_layers=self.num_layers, batch_first=True, bidirectional=False,
                                     dropout=self.dropout)
                 )
