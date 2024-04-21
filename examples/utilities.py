@@ -58,6 +58,11 @@ def save_json(filepath, datadic):
                 return super(MyEncoder, self).default(obj)
 
     print("saving: ", filepath)
+    directory = os.path.dirname(filepath)
+    
+    # Create directory if it doesn't exist
+    if not os.path.exists(directory):
+        os.makedirs(directory)
     with open(filepath, 'w') as fhandle:
         fhandle.write(json.dumps(datadic, indent=4,
                                  sort_keys=True, cls=MyEncoder))
@@ -119,7 +124,7 @@ def show_figure(fig):
     new_manager.canvas.figure = fig
     fig.set_canvas(new_manager.canvas)
 
-def plot_2d_heatmap(input_data, mask="positive", **kwargs):
+def plot_2d_heatmap_(input_data, mask="positive", save_path=None, **kwargs):
     '''
     input_data: is 2D numpy array or dataframe
     kwargs: vmin=None, vmax=None, cmap=None, center=None, robust=False, annot=None, fmt=".2g", annot_kws=None, linewidths=0, linecolor="white", cbar=True, cbar_kws=None, cbar_ax=None, square=False, xticklabels="auto", yticklabels="auto",
@@ -161,17 +166,16 @@ def plot_2d_heatmap(input_data, mask="positive", **kwargs):
         xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] = xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] + n_major_tick_gap -1
         yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
         xticklabels = hist_data.columns.tolist()[::n_major_tick_gap]
-        xticklabels[len(xticklabels)//2:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)-1+n_major_tick_gap::n_major_tick_gap]
-
+     #   xticklabels[len(xticklabels)//2:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)-1+n_major_tick_gap::n_major_tick_gap]
+        xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
     else:
         yticks = np.arange(0.5, hist_data.shape[0], 1)
         xticks = np.arange(0.5, hist_data.shape[1], 1)
-
         yticks_major = np.arange(0.5, hist_data.shape[0], n_major_tick_gap)
         xticks_major = np.arange(0.5, hist_data.shape[1], n_major_tick_gap//2)
         yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
         xticklabels = hist_data.columns.tolist()[::n_major_tick_gap//2]
-
+        xticklabels = xticklabels[:len(xticks_major)]   # added by Asu
 
     if isinstance(cmap, list):
         cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
@@ -195,7 +199,7 @@ def plot_2d_heatmap(input_data, mask="positive", **kwargs):
     
     fig.show()
     
-def plot_hist3d_heatmap(input_data, mask="positive", **kwargs):
+def plot_hist3d_heatmap_(input_data, mask="positive", **kwargs):
     figsize = kwargs.pop("figsize", (6, 6))
     axes_labels = kwargs.pop("axes_labels", ["x", "y", "z"])
     title = kwargs.pop("title", "")
@@ -237,15 +241,146 @@ def plot_hist3d_heatmap(input_data, mask="positive", **kwargs):
     cbar = fig.colorbar(ax_3d, orientation="horizontal", pad=1, cax=cax)
     fig.show()
 
+
+
+
+def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
+    '''
+    input_data: is 2D numpy array or dataframe
+    kwargs: vmin=None, vmax=None, cmap=None, center=None, robust=False, annot=None, fmt=".2g", annot_kws=None, linewidths=0, linecolor="white", cbar=True, cbar_kws=None, cbar_ax=None, square=False, xticklabels="auto", yticklabels="auto",
+    '''
+    figsize = kwargs.pop("figsize", (4, 4))
+    axes_labels = kwargs.pop("axes_labels", ["x", "y"])
+    n_hemisphere = kwargs.pop("n_hemisphere", 2)
+    n_major_tick_gap = kwargs.pop("n_major_tick_gap", 6)
+    cmap = kwargs.pop("cmap", "Spectral_r")
+    title = kwargs.pop("title", None)
+    axes_ticks = kwargs.pop("axes_ticks", [np.arange(input_data.shape[0]), np.arange(input_data.shape[1])])
+    
+    x_arr = np.array(axes_ticks[0])
+    y_arr = np.array(axes_ticks[1])
+    
+    if not isinstance(input_data, pd.DataFrame):
+        input_data = pd.DataFrame(input_data, columns=y_arr, index=x_arr)
+
+    hist_data = copy.deepcopy(input_data)
+    hist_data.index = hist_data.index.astype(int)
+
+    if mask == "positive":
+        hist_data[~(hist_data > 0)] = np.nan
+    elif isinstance(mask, np.ndarray):
+        hist_data[mask] = np.nan
+
+    fig, ax = plt.subplots(figsize=figsize)
+
+    hist_data = hist_data.reindex(
+        sorted(hist_data.columns, reverse=True), axis=1)
+    hist_data = hist_data.T
+
+    
+    if n_hemisphere == 2:
+        yticks = np.arange(0.5, hist_data.shape[0], 1)
+        xticks = np.arange(0.5, hist_data.shape[1], 1)
+        yticks_major = np.arange(0.5, hist_data.shape[0], n_major_tick_gap)
+        xticks_major = np.arange(0.5, hist_data.shape[1], n_major_tick_gap)
+        xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] = xticks_major[(hist_data.shape[1]//2)//n_major_tick_gap:] + n_major_tick_gap -1
+        yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
+        xticklabels = hist_data.columns.tolist()[::n_major_tick_gap]
+
+        print("len xticklabels div 2: ",len(xticklabels)//2)
+        print("hist data shape 1: ", hist_data.shape[1])
+        print("n major tick gap: ", n_major_tick_gap)
+
+        xticklabels[(len(xticklabels)//2)+1:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)+5+n_major_tick_gap::n_major_tick_gap]
+       # xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
+    else:
+        yticks = np.arange(0.5, hist_data.shape[0], 1)
+        xticks = np.arange(0.5, hist_data.shape[1], 1)
+        yticks_major = np.arange(0.5, hist_data.shape[0], n_major_tick_gap)
+        xticks_major = np.arange(0.5, hist_data.shape[1], n_major_tick_gap//2)
+        yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
+        xticklabels = hist_data.columns.tolist()[::n_major_tick_gap//2]
+        #xticklabels = xticklabels[:len(xticks_major)]   # added by Asu
+
+    if isinstance(cmap, list):
+        cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
+
+    g = sns.heatmap(hist_data, cmap=cmap, ax=ax, linewidths=0.00, 
+                    **kwargs)
+
+    g.tick_params(left=True, bottom=True, which='both') 
+    g.tick_params(which='major', width=1.5, length=6)
+    g.tick_params(which='minor', width=1, length=3, color='b')
+    g.xaxis.set_minor_locator(ticker.FixedLocator(xticks))
+    g.xaxis.set_major_locator(ticker.FixedLocator(xticks_major))
+    g.yaxis.set_minor_locator(ticker.FixedLocator(yticks))
+    g.yaxis.set_major_locator(ticker.FixedLocator(yticks_major))
+    
+    g.set_xticklabels(xticklabels, rotation=90)
+    g.set_yticklabels(yticklabels)
+    g.set_xlabel(axes_labels[0])
+    g.set_ylabel(axes_labels[1])
+    g.set_title(title)
+    
+    if save_path is not None:
+        plt.savefig(f"{save_path}2d_heatmap.jpg")
+   # plt.show()
+    
+def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
+    figsize = kwargs.pop("figsize", (6, 6))
+    axes_labels = kwargs.pop("axes_labels", ["x", "y", "z"])
+    title = kwargs.pop("title", "")
+    cmap = kwargs.pop("cmap", "Spectral_r")
+    axes_ticks = kwargs.pop("axes_ticks", [np.arange(input_data.shape[0]), np.arange(input_data.shape[1]), np.arange(input_data.shape[2])])
+
+    hist_data = copy.deepcopy(input_data)
+
+    x_arr = np.array(axes_ticks[0])
+    y_arr = np.array(axes_ticks[1])
+    z_arr = np.array(axes_ticks[2])
+
+    fig = plt.figure(figsize=figsize)
+    ax = fig.add_subplot(111, projection='3d')
+   
+
+    if mask == "positive":
+        x, y, z = hist_data.nonzero()
+    elif isinstance(mask, np.ndarray):
+        hist_data[mask] = np.nan
+        x, y, z = (hist_data > -np.inf).nonzero()
+    else:
+        x, y, z = (hist_data > -np.inf).nonzero()
+
+    x_arr, y_arr, z_arr = x_arr[x], y_arr[y], z_arr[z]
+    if isinstance(cmap, list):
+        cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
+
+    color = hist_data[x, y, z]
+    ax_3d = ax.scatter(x_arr, y_arr, z_arr, c=color, marker=".", cmap=cmap)
+    ax.set_xlabel(axes_labels[0], labelpad=10)
+    ax.set_ylabel(axes_labels[1], labelpad=10)
+    ax.set_zlabel(axes_labels[2], labelpad=10)
+    ax.set_title(title)
+
+    # horizontal
+    cax = fig.add_axes([ax.get_position().x0,
+                        ax.get_position().y0-0.04, ax.get_position().width, 0.02])
+    cbar = fig.colorbar(ax_3d, orientation="horizontal", pad=1, cax=cax)
+    if save_path is not None:
+        plt.savefig(f"{save_path}/3d_heatmap.jpg")
+    #plt.show()
+
+
+
 def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
     '''
     segidx_arrayidx_mapper for hcal
     idx: value or array
     axis="ieta", iphi or "depth"
 
-    ieta_len = 64
+    ieta_len = 84
     iphi_len = 72
-    depth_len = 7
+    depth_len = 8
 
     hcal_he_seg_config = np.zeros((ieta_len, iphi_len, depth_len))
     for depth in he_depths:
@@ -262,7 +397,7 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
     '''
 
     idx = idx_input.copy() if isinstance(idx_input, np.ndarray) else idx_input
-    seg_len = {"ieta": 64, "iphi": 72, "depth": 7}
+    seg_len = {"ieta": 84, "iphi": 72, "depth": 8}
     hcal_side_ieta_len = seg_len["ieta"]//2
     isinput_array_type = True
     if isinstance(idx, list):

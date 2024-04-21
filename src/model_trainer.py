@@ -29,6 +29,8 @@ import torch.optim as optim
 import torch.nn as nn
 import torch
 from collections import OrderedDict
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report, roc_auc_score, roc_curve, auc, precision_recall_curve, average_precision_score
+
 
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
@@ -57,7 +59,38 @@ def set_reproducible(SEED):
         np.random.seed(SEED)
 
 set_reproducible(SEED)
-   
+
+class PredErrorScaler():
+    def __init__(self, err_train=None, mean_err_train=None, std_err_train=None, **kwargs):
+        self.reshape_dim = kwargs.get("reshape_dim", None)
+        self.mask = kwargs.get("mask", None)
+        self.mean_err_train = mean_err_train
+        self.std_err_train = std_err_train
+        self.std_err_train[self.std_err_train==0] = torch.mean(self.std_err_train) # avg std scaling iff std is zero
+
+        if self.reshape_dim is not None:
+            self.mean_err_train = self.mean_err_train.reshape(self.reshape_dim) if not isinstance(self.mean_err_train, int) else self.mean_err_train
+            self.std_err_train = self.std_err_train.reshape(self.reshape_dim) if self.std_err_train is not None else self.std_err_train
+
+        if self.mask is not None:
+            self.mask =  torch.from_numpy(self.mask).type(torch.bool)
+
+    def transform(self, pred_err: torch.Tensor, ignore_mean=False):
+        pred_err_norm = pred_err
+
+        if self.mean_err_train is not None:
+            if not ignore_mean:
+                pred_err = pred_err - self.mean_err_train
+
+        if self.std_err_train is not None:
+            pred_err_norm = torch.divide(pred_err.abs(), self.std_err_train)
+
+        if self.mask is not None:
+            pred_err_norm[:, self.mask, :] = torch.nan
+
+        return pred_err_norm
+    
+
 class ModelTrainer():
 
     def __init__(self, shuffle=False, **kwargs):
@@ -316,6 +349,68 @@ class ModelTrainer():
         return modelObj, train_history
 
 
+def clf_eval_summary(y_true, y_pred, classes=None, issave=False, filepath=None, isplot=True, prefix=""):
+
+    cm = confusion_matrix(y_true, y_pred)
+    print(cm)
+
+    try:
+        cm = cm.ravel() # tn, fp, fn, tp
+
+        try:
+            auc_score = roc_auc_score(y_true, y_pred)
+        except:
+            auc_score = np.nan
+
+        clf_report = pd.DataFrame(columns=["score"])
+        clf_report.loc["auc"] = auc_score
+        clf_report.loc["FPR"] = cm[1]/(cm[1] + cm[0])
+
+        print(clf_report)
+    except Exception as ex:
+        clf_report = None
+        # incase of no anomaly labels.
+        print("error in clf_eval_summary. {}".format(ex))
+
+    return clf_report
+
+def anomaly_channel_clf_eval(pred_dict_anml, anml_label, model_ae_pred_err_aml_thr, model_ae_pred_err_window_aml_thr=None, mask=None, sel_index=None, return_report=False, err_tag="_spatial", **kwargs):
+    print("#"*70)
+    memorysize = anml_label.shape[1]
+    if sel_index is None:
+        sel_index = slice(0, -1)
+
+    clf_report = None
+    if model_ae_pred_err_window_aml_thr is None:
+        print("anomaly per channel on the last lumisection...")
+        anml_pred_lbl_np = torch.BoolTensor(pred_dict_anml["pred_err{}".format(err_tag)]>model_ae_pred_err_aml_thr)
+
+        # last time stamp                     
+        clf_report = clf_eval_summary(anml_label[sel_index, -1, ~mask, ::].reshape(-1, 1).detach().numpy(), 
+                                                anml_pred_lbl_np[memorysize-1::memorysize][sel_index, ~mask, ::].reshape(-1, 1).detach().numpy(),
+                                            classes=["normal", "anomaly"], isplot=False)
+        if clf_report is not None: 
+            clf_report.loc["aml_thr"] = model_ae_pred_err_aml_thr
+
+        # clf_report
+        print("anomaly per channel on lumisections in rec window...")
+
+    else:
+        print("anomaly per channel on the last lumisection with windowed score...")
+        anml_pred_lbl_np = torch.BoolTensor(pred_dict_anml["pred_err_window{}".format(err_tag)]>model_ae_pred_err_window_aml_thr)
+
+        # last time stamp
+        clf_report = clf_eval_summary(anml_label[sel_index, -1, ~mask, ::].reshape(-1, 1).detach().numpy(), 
+                                                anml_pred_lbl_np[memorysize-1::memorysize][sel_index, ~mask, ::].reshape(-1, 1).detach().numpy(),
+                                            classes=["normal", "anomaly"], isplot=False)
+
+        if clf_report is not None: 
+            clf_report.loc["aml_thr"] = float(model_ae_pred_err_window_aml_thr)
+
+    print("#"*70)
+    return clf_report
+
+
 def model_config_prepare(**kwargs):
     model_config = {
         "model_alg": kwargs.get("model_alg", ""),
@@ -518,7 +613,7 @@ def ad_model_generator(**kwargs):
     util.save_pickle(rf"{model_dirpath}/AE_MODEL.pkl", model_dict)
     
     ae_model.forced_reset_state()
-    ae_model, _ = ModelInterface().train_perf_report(ae_model, train_data, mask=~mask,
+    ae_model, _ = ModelInterface().train_perf_report(ae_model, train_data, mask=mask,  ## ? mask=~mask
                                                     model_dirpath=model_dirpath,
                                                     keep_hidden_states=False,
                                                     issave=True)

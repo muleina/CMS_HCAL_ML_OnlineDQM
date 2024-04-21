@@ -252,7 +252,7 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     figsize = kwargs.pop("figsize", (4, 4))
     axes_labels = kwargs.pop("axes_labels", ["x", "y"])
     n_hemisphere = kwargs.pop("n_hemisphere", 2)
-    n_major_tick_gap = kwargs.pop("n_major_tick_gap", 4)
+    n_major_tick_gap = kwargs.pop("n_major_tick_gap", 6)
     cmap = kwargs.pop("cmap", "Spectral_r")
     title = kwargs.pop("title", None)
     axes_ticks = kwargs.pop("axes_ticks", [np.arange(input_data.shape[0]), np.arange(input_data.shape[1])])
@@ -291,7 +291,7 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
         print("hist data shape 1: ", hist_data.shape[1])
         print("n major tick gap: ", n_major_tick_gap)
 
-        xticklabels[(len(xticklabels)//2)+1:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)+1+n_major_tick_gap::n_major_tick_gap]
+        xticklabels[(len(xticklabels)//2)+1:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)+5+n_major_tick_gap::n_major_tick_gap]
      #   xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
     else:
         yticks = np.arange(0.5, hist_data.shape[0], 1)
