@@ -26,7 +26,7 @@ class SyntheticDQMChannelAnomalyGenerator():
         elif self.subdetector_name == "hb":
             self.anml_dim_range = {"ieta": [1, 16], "iphi": [1, 72], "depth": [1, 4]}
         elif self.subdetector_name == "hf":
-            self.anml_dim_range = {"ieta": [29, 41], "iphi": [1, 72], "depth": [1, 4]}
+            self.anml_dim_range = {"ieta": [30, 41], "iphi": [1, 72], "depth": [1, 4]}
         elif self.subdetector_name == "ho":
             self.anml_dim_range = {"ieta": [1, 16], "iphi": [1, 72], "depth": [7, 8]}
 
@@ -459,5 +459,5 @@ if __name__ == '__main__':
 
 
 '''
-!python3 synthetic_anomaly_generator.py -s he -ds HBHEHFHO -m 5 -df hbhehfho_test_dataset/test_data -gl 1000 -gsd 101 -tg anomaly_channel
+!python3 synthetic_anomaly_generator.py -s hf -ds HBHEHFHO -m 5 -df hbhehfho_test_dataset/test_data -gl 1000 -gsd 101 -tg anomaly_channel
 '''

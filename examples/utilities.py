@@ -339,11 +339,12 @@ def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     ax = fig.add_subplot(111, projection='3d')
    
 
-    if mask == "positive":
+    if isinstance(mask, str) and mask == "positive":
         x, y, z = hist_data.nonzero()
     elif isinstance(mask, np.ndarray):
         hist_data[mask] = np.nan
         x, y, z = (hist_data > -np.inf).nonzero()
+        #x, y, z = np.where(mask)
     else:
         x, y, z = (hist_data > -np.inf).nonzero()
 

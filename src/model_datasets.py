@@ -484,7 +484,7 @@ if __name__ == '__main__':
     parser.add_argument('-ts', '--timestep_size', type=int,
                         help='number of overlapping timestep_size jump')
     parser.add_argument('-is', '--input_scaling_alg', type=str,
-                        choices=['minmax', "max", None],
+                        choices=['minmax', "max", "noscaler", None],
                         default=None,
                         help='scaling or transformation alg for the input data')
     parser.add_argument('-dp', '--data_path', type=str, default=data_path,
