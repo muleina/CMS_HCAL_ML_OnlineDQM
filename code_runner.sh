@@ -22,19 +22,19 @@ subdetector=("hb" "he" "hf" "ho")
 for opt in "${subdetector[@]}"; do
     echo "Preparing datasets for $opt."
     # non temporal TRAIN
-    python3 src/model_datasets.py -it -s $opt -d iid -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td "train_dataset_iid"
+    python3 src/model_datasets.py -it -s $opt -d iid -m 1 -is max -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td "train_dataset_iid"
     check_status
     
     # non temporal TEST
-    python3 src/model_datasets.py -s $opt -d ts -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td "test_dataset_iid" -tr "train_dataset_iid"
+    python3 src/model_datasets.py -s $opt -d ts -m 1 -is max -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td "test_dataset_iid" -tr "train_dataset_iid"
     check_status
 
     # temporal TRAIN
-    python3 src/model_datasets.py -it -s $opt -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td "train_dataset_ts"
+    python3 src/model_datasets.py -it -s $opt -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td "train_dataset_ts"
     check_status
 
     # temporal TEST
-    python3 src/model_datasets.py -s $opt -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td "test_dataset_ts" -tr "train_dataset_ts"
+    python3 src/model_datasets.py -s $opt -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td "test_dataset_ts" -tr "train_dataset_ts"
     check_status
 
     python3 src/synthetic_anomaly_generator.py -s $opt -ds HBHEHFHO -m 5 -df hbhehfho_test_dataset/test_data -gl 1000 -gsd 101 -tg anomaly_channel
@@ -47,15 +47,15 @@ if [[ $train_choice == "y" ]]; then
     echo "Starting the training..."
     for opt in "${subdetector[@]}"; do
         # non temporal
-        python3 src/model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td "HBHEHFHO/$opt_train_dataset_iid"
+        python3 src/model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td "HBHEHFHO/${opt}_train_dataset_iid"
         check_status
 
         # temporal
-        python3 src/model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td "HBHEHFHO/$opt_train_dataset_ts"
+        python3 src/model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td "HBHEHFHO/${opt}_train_dataset_ts"
         check_status
     done
 elif [[ $train_choice == "n" ]]; then
     echo "Training skipped."
-else
+elsecant 
     echo "Invalid choice. Exiting."
 fi

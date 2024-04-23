@@ -272,11 +272,13 @@ def prepare_explore_datastet(np_filedirpath, sys_sel="hbhe", runids=[], ls_range
     explore_data_summary_list = []
     run_profile_dict = {}
     for root_id in tqdm(runids):
+        print("HEllHELLO HELLO RUNID IS:", root_id)
         run_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
         
         meta_data = util.load_json(rf"{run_filedirpath}/meta_data.json")
-        if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
-            continue
+
+      #  if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
+       #     continue
 
         TH3Obj_np = util.load_npdata(rf"{run_filedirpath}/output__depth.npy")
         print(TH3Obj_np.shape)
@@ -440,6 +442,8 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
     for root_id in runids:
         run_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
         meta_data = util.load_json(rf"{run_filedirpath}/meta_data.json")
+        print("metadata xaxis 0: ",meta_data["xaxis"]["valued_range"][0])
+        print("metadata xaxis 1: ",meta_data["xaxis"]["valued_range"][1])
 
         if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
             continue
@@ -458,17 +462,17 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
 
         run_profile_dict[f"Run{root_id}"] = {"ls_range": [run_ls_lumi_df.index[0], run_ls_lumi_df.index[-1]], "data_size": TH3Obj_np_norm.shape}
 
-    model_data = np.concatenate(tuple(model_data_list), axis=0)
-    model_data.shape
-    meta_data["model_data_size"] = model_data.shape
+        model_data = np.concatenate(tuple(model_data_list), axis=0)
+        model_data.shape
+        meta_data["model_data_size"] = model_data.shape
 
-    meta_data.update(run_profile_dict)
-    print(meta_data)
+        meta_data.update(run_profile_dict)
+        print(meta_data)
 
-    if datanametag == 'test':
-            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'hot', save_file="{}/hehbhfho_hot_anomalies".format(data_path))
-            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'dead', save_file="{}/hehbhfho_dead_anomalies".format(data_path))
-            model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'degrading', save_file="{}/hehbhfho_degrading_anomalies".format(data_path))
+   # if datanametag == 'test':
+    #        model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'hot', save_file="{}/hehbhfho_hot_anomalies".format(data_path))
+    #        model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'dead', save_file="{}/hehbhfho_dead_anomalies".format(data_path))
+    #        model_data = inject_anomalies(model_data, num_ls = 5, anomaly_type = 'degrading', save_file="{}/hehbhfho_degrading_anomalies".format(data_path))
     dst_filedirpath = rf"{np_filedirpath}/{sys_sel}_{datanametag}_dataset"
     if not os.path.exists(dst_filedirpath):
         os.makedirs(dst_filedirpath)
@@ -495,8 +499,8 @@ if __name__ == '__main__':
     np_filedirpath = rf"{data_path}/HBHEHFHO"
 
     # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
-    runids = [355456, 355769, 356077]
-
+    runids = [355456, 356381, 355769, 356523, 357700, 359686, 359694, 359764, 360019]
+    
     prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel=subdetector_name, runids=runids, depth_size=8, subdetector_mask=subdetector_mask)
 
     explore_filedirpath = prepare_explore_datastet(np_filedirpath, sys_sel=subdetector_name, runids=runids, ls_range=[1, -1])

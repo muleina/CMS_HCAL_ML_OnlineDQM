@@ -22,7 +22,7 @@ import pandas as pd
 import json
 import torch
 from torch.utils.data import Dataset
-from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import MinMaxScaler, MaxAbsScaler
 import argparse
 
 current_path = os.path.abspath(os.path.dirname(__file__))
@@ -327,6 +327,11 @@ class DatasetTemplate(Dataset):
                         print("{} is being used. make sure first outliers are cleaned in the data.".format(
                             self.input_scaling_alg))
                         self.input_scaler = MinMaxScaler(feature_range=(0, 1))
+            
+                    if self.input_scaling_alg == "max":
+                        print("{} is being used. make sure first outliers are cleaned in the data.".format(
+                            self.input_scaling_alg))
+                        self.input_scaler = MaxAbsScaler()
    
                     elif self.input_scaling_alg == "noscaler":
                         self.input_scaler = NoScaler()
@@ -516,14 +521,14 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python3 model_datasets.py -it -s he -d iid -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_iid 
+# python3 model_datasets.py -it -s he -d iid -m 1 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_iid 
 # TEST
-# python3 model_datasets.py -s he -d ts -m 1 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
+# python3 model_datasets.py -s he -d ts -m 1 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
 
 
 # temporal
 # TRAIN
-# python3 model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_ts 
+# python3 model_datasets.py -it -s he -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_ts 
 
 # TEST
-# python3 model_datasets.py -s he -d ts -m 5 -is minmax -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_ts -tr train_dataset_ts
+# python3 model_datasets.py -s he -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_ts -tr train_dataset_ts

@@ -287,9 +287,6 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
         yticklabels = hist_data.index.values.tolist()[::n_major_tick_gap]
         xticklabels = hist_data.columns.tolist()[::n_major_tick_gap]
 
-        print("len xticklabels div 2: ",len(xticklabels)//2)
-        print("hist data shape 1: ", hist_data.shape[1])
-        print("n major tick gap: ", n_major_tick_gap)
 
         xticklabels[(len(xticklabels)//2)+1:] = hist_data.columns.tolist()[(hist_data.shape[1]//2)+5+n_major_tick_gap::n_major_tick_gap]
      #   xticklabels = xticklabels[:len(xticks_major)]     # added by Asu
