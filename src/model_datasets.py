@@ -322,13 +322,12 @@ class DatasetTemplate(Dataset):
                 self.input_scaler = None
                 if self.input_scaling_alg:
                     print(f"fitting data scaling using: {self.input_scaling_alg}...")
-
                     if self.input_scaling_alg == "minmax":
                         print("{} is being used. make sure first outliers are cleaned in the data.".format(
                             self.input_scaling_alg))
                         self.input_scaler = MinMaxScaler(feature_range=(0, 1))
             
-                    if self.input_scaling_alg == "max":
+                    elif self.input_scaling_alg == "max":
                         print("{} is being used. make sure first outliers are cleaned in the data.".format(
                             self.input_scaling_alg))
                         self.input_scaler = MaxAbsScaler()

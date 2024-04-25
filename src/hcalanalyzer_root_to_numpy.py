@@ -108,7 +108,7 @@ class TH3UpRootHandler():
 
         ax.set_title("{}_{}".format(title, self.meta["dqm_variable"]))
         fig.show()
-    
+
     def get_th3_numpy(self):
         return self.TH3Obj_np[:self.meta["xaxis"]["valued_range"][-1]+1]
 
@@ -131,7 +131,7 @@ def root_th3_with_lumi_to_numpy_convert(TH3RootObj,
         tree_hist_tag = "/".join(tree_hist_tag.split("/")[:-1])
         TH1Obj = TH3RootObj.TFileObj[tree_hist_tag]
         data = np.array(TH1Obj.arrays()[tree_var])
-       
+
         # bin-method-2
         # similar as root plot
         ls = np.unique(data)

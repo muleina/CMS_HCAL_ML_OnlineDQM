@@ -301,8 +301,10 @@ def plot_2d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
     if isinstance(cmap, list):
         cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
 
-    g = sns.heatmap(hist_data, cmap=cmap, ax=ax, linewidths=0.00, 
-                    **kwargs)
+   # g = sns.heatmap(hist_data, cmap=cmap, ax=ax, linewidths=0.00, 
+    #                **kwargs)
+
+    g = sns.heatmap(hist_data, cmap=cmap, ax=ax, linewidths=0.00, vmin=0, vmax=1, **kwargs)
 
     g.tick_params(left=True, bottom=True, which='both') 
     g.tick_params(which='major', width=1.5, length=6)
@@ -353,7 +355,8 @@ def plot_hist3d_heatmap(input_data, mask="positive", save_path=None, **kwargs):
         cmap = matplotlib.colors.LinearSegmentedColormap.from_list("", cmap)
 
     color = hist_data[x, y, z]
-    ax_3d = ax.scatter(x_arr, y_arr, z_arr, c=color, marker=".", cmap=cmap)
+    #ax_3d = ax.scatter(x_arr, y_arr, z_arr, c=color, marker=".", cmap=cmap)
+    ax_3d = ax.scatter(x_arr, y_arr, z_arr, c=color, marker=".", cmap=cmap, vmin=0, vmax=1)
     ax.set_xlabel(axes_labels[0], labelpad=10)
     ax.set_ylabel(axes_labels[1], labelpad=10)
     ax.set_zlabel(axes_labels[2], labelpad=10)

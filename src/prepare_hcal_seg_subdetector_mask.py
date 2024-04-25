@@ -144,9 +144,11 @@ def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_l
     for depth in hb_depths:
         for ieta in hb_ietas:
             try:
+                #if ieta == 0: # remove zero data segment
+                   # continue
                 iphi = np.array(list(seg_grp.loc[((depth, ieta)), ("Phi", "set")]))
                 hcal_subdetector_seg_mask[(util.segidx_arrayidx_mapper(-ieta, axis="ieta", istoarray=True), 
-                                    util.segidx_arrayidx_mapper(ieta, axis="ieta", istoarray=True)),
+                                    util.segidx_arrayidx_mapper(ieta+1, axis="ieta", istoarray=True)),
                                     util.segidx_arrayidx_mapper(iphi, axis="iphi", istoarray=True)[:, np.newaxis], 
                                     util.segidx_arrayidx_mapper(depth, axis="depth", istoarray=True)] = 1
             except Exception as ex:
@@ -154,8 +156,10 @@ def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_l
     print(f"mask: {hcal_subdetector_seg_mask.shape}")
 
     hcal_subdetector_seg_mask.shape
-    # removing top iphi as no data after data loading emap adjusting
+    # removing top and down iphi as no data after data loading emap adjusting
+    hcal_subdetector_seg_mask[:, 0, :] = False
     hcal_subdetector_seg_mask[:, -1, :] = False
+   # hcal_subdetector_seg_mask[-1, :, :] = False
     # remove from mask the zero data segement
     # hcal_subdetector_seg_mask[np.array([14, 49]), :, 0] = False
 
@@ -192,9 +196,6 @@ def save_seg_mask(subdetector_name, filedirpath, hcal_subdetector_seg_mask, isem
     plot_subdetector_seg_mask(hcal_subdetector_seg_mask, filepath=rf"{filedirpath}/{subdetector_name}_segmentation_config_mask.jpg", issave=True)
 
 def generate_mask():
-
-    # subdetector_name = "ho" # not included in hcal_segmentation_info.csv
-    # subdetector_name = "hf" # not included in hcal_segmentation_info.csv
 
     hcal_config_datafilepath_csv = rf"{data_path}/HCAL_CONFIG/segmentation.csv"
 
