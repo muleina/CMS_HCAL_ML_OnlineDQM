@@ -486,7 +486,7 @@ def ad_model_generator(**kwargs):
         "rnn_model": "lstm",
         "shuffle": False,
         "isplot": False,
-        "num_epochs": 50,
+        "num_epochs": 250,
         "early_stop_epoch": 10,
         "verbose": 1,
         "learning_rate": 0.001,

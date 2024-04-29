@@ -9,10 +9,14 @@ check_status() {
 }
 
 # options for scaling are minmax, max, noscaler
-scale="noscaler"
+scale="max"
 #subdetector=("hb" "he" "hf" "ho")
-subdetector=("hb")
+subdetector=("he" "hb")
+
 python3 src/utilities.py 
+check_status
+
+python3 examples/utilities.py 
 check_status
 
 read -p "Do you want to prepare datasets? (y/n): " dataset_choice

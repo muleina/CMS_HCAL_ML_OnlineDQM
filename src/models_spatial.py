@@ -231,7 +231,7 @@ class ModelInterface():
                 input_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], input_data)
                 target_data = self.scaling_inverse_transform(
-                    modelObj.train_data_config["input_scaler"], target_data)
+                   modelObj.train_data_config["input_scaler"], target_data)
                 pred_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], pred_data)
 
