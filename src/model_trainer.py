@@ -29,7 +29,7 @@ import torch.optim as optim
 import torch.nn as nn
 import torch
 from collections import OrderedDict
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report, roc_auc_score, roc_curve, auc, precision_recall_curve, average_precision_score
+from sklearn.metrics import confusion_matrix, roc_auc_score
 
 current_path = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(current_path)
@@ -570,7 +570,7 @@ def ad_model_generator(**kwargs):
     # model training configuration
     ae_model, train_data = modeltrainerObj.config_model(ae_model, train_data, **kwargs)
    
-    kwargs["mask"] = train_data.mask
+    kwargs["mask"] = train_data.mask # is inactive mask
     
     # model training
     ae_model, train_history = modeltrainerObj.train_model(ae_model, **kwargs)
