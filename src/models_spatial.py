@@ -37,7 +37,6 @@ import utilities as util
 from model_datasets import *
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-      
 
 class ModelInterface():
     
@@ -539,6 +538,24 @@ def get_optimal_kernel_size(S, K):
   vfunc = np.vectorize(lambda k: int(round_down_to_odd(k)))
   return vfunc(K)
 
+def mask_upsampled_3d_with_pooled_indices(x_upsampled,
+                                          indices
+                                          ) -> torch.FloatTensor:
+    '''
+    x_upsampled = [bxCxspatial]
+    indices = [bxCxspatial//2]
+    '''
+    indices_ = indices.detach().clone()
+    mask = 0*x_upsampled.detach().clone()
+    
+    mask = mask.reshape(mask.shape[:2] + (-1,))
+    indices = indices.reshape(indices.shape[:2] + (-1,))
+    mask = mask.scatter(2, indices, 1) 
+    mask = mask.reshape(x_upsampled.shape)
+    mask = mask.type(torch.bool)
+    x_upsampled[~mask] = 0
+    return x_upsampled
+
 
 class AEModelTemplate():
     def __init__(self, **kwargs):
@@ -746,7 +763,8 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.use_res = kwargs.get("use_res", False)
         self.norm_layer = kwargs.get("norm_layer", "bn")
         self.activation = kwargs.get("activation", "relu")
-
+        self.upsample_layer = kwargs.get("upsample_layer", "unpool")
+        
         self.nodropout = kwargs.get("nodropout", ["encoder", "decoder"])
         self.e_isnodropout = "encoder" in self.nodropout
         self.d_isnodropout = "decoder" in self.nodropout
@@ -844,7 +862,8 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                                        kernel_size=self.e_kernel_size[i], stride=self.encoder_stride,
                                        dilation=1,
                                        bias=self.bias,
-                                       padding='same',
+                                    #    padding='same',
+                                       padding=tuple(self.e_kernel_size[i]//2),
                                        groups=self.no_group_features),
                     nn.Dropout(self.dropout) if not self.e_isnodropout else None,
                     None if self.norm_layer is None else self.norm_module(self.e_layer_num_inout[i+1]),
@@ -858,7 +877,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             self.d_conv = nn.ModuleList(
                 [
                     SequentialCustom(
-                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()),
+                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()) if self.upsample_layer == "unpool" else  nn.Upsample(size=tuple(self.d_layer_spatial_dim[i+1])),
                         self.d_conv_module(in_channels=self.d_layer_num_inout[i], out_channels=self.d_layer_num_inout[i+1],
                                            kernel_size=self.d_kernel_size[
                             i], stride=self.decoder_stride,
@@ -876,8 +895,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             self.d_conv = nn.ModuleList(
                 [
                     SequentialCustom(
-                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()),
-
+                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()) if self.upsample_layer == "unpool" else nn.Upsample(size=tuple(self.d_layer_spatial_dim[i+1])),
                         self.d_conv_module(in_channels=self.d_layer_num_inout[i], out_channels=self.d_layer_num_inout[i+1],
                                            kernel_size=self.d_kernel_size[
                             i], stride=self.decoder_stride,
@@ -933,7 +951,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
 
         x = x.permute(
             (0, ) + tuple(np.arange(2, self.spatial_dim_len+2).tolist()) + (1, ))
-
+        
         return x
         
     def decoder(self, x, **kwargs):
@@ -954,12 +972,16 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                 elif x_res is not None and isinstance(layer, self.unpooling):
                     x = x + x_res
 
-            if isinstance(layer, self.unpooling):
+            if isinstance(layer, self.unpooling) and self.upsample_layer == "unpool":
                 x = layer(
                     x, indices=self.e_pool_idx[n_layer-j], output_size=self.e_pool_in_size[n_layer-j])
                 j = j + 1
+
             else:
                 x = layer(x)
+                if isinstance(layer, nn.Upsample):
+                    x = mask_upsampled_3d_with_pooled_indices(x, self.e_pool_idx[n_layer-j])
+                    j = j + 1
 
         x = self.d_conv_final(x)
 
@@ -1111,7 +1133,7 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         rnn_dict = {"rnn": nn.RNN, "lstm": nn.LSTM, "gru": nn.GRU}
         self.rnn_module = rnn_dict[self.rnn_model.lower()]
 
-        print("self.e_num_nn_layers: {self.e_num_nn_layers}, self.d_num_nn_layers: {self.d_num_nn_layers}")
+        print(f"self.e_num_nn_layers: {self.e_num_nn_layers}, self.d_num_nn_layers: {self.d_num_nn_layers}")
 
         # RNN
         self.isbidxn = [False]*self.e_num_nn_layers
@@ -1420,7 +1442,6 @@ class CNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
 
         squeeze_unused_dims = tuple(
             np.arange(-(x_dim_len - self.cnn_block.spatial_dim_len - 2), -1).tolist())
-
         for i, dim in enumerate(squeeze_unused_dims):
             x = x.squeeze(dim)
 
@@ -1461,4 +1482,4 @@ class CNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
     def predict(self, X, **kwargs):
         self.eval()  # set into evaluation mode
         return ModelInterface().predict(self, X, **kwargs)
-
+    
