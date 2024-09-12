@@ -301,7 +301,7 @@ def segidx_arrayidx_mapper(idx_input, axis="ieta", istoarray=True):
 
 def TH3_mask_onnx(digi_map_th3_np, mask, value: int):
     print("applying detector masking (negative)...")
-    print("digi_map_th3_np: {digi_map_th3_np.shape}, mask: {mask.shape}")
+    print(f"digi_map_th3_np: {digi_map_th3_np.shape}, mask: {mask.shape}")
     is_np = isinstance(digi_map_th3_np, np.ndarray)
     if is_np:
         digi_map_th3_np = torch.from_numpy(digi_map_th3_np)
@@ -321,6 +321,18 @@ def TH3Obj_np_data_cleaning(TH3Obj_np, **kwargs):
     TH3Obj_np[:, :, -1] = replace_val  # unmasked but no data
 
     return TH3Obj_np
+
+def convert_to_graph_node_data(data_np_nd, feature_dims=[-1]):
+    '''
+    data_np_nd: [bsxietaxiphixdepthxfeature]
+    return [bsxnodexfeature]
+    '''
+    # print("convert_to_graph_node_data...")
+    node_data = data_np_nd.reshape(
+        (data_np_nd.shape[0], -1) + tuple(np.array(data_np_nd.shape)[feature_dims]))
+    # print(node_data.shape)
+    return node_data
+
 
 def torch_nanmean(v, *args, inplace=False, **kwargs):
     if not inplace:

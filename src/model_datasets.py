@@ -402,7 +402,7 @@ if __name__ == '__main__':
     
     parser.add_argument('-s', '--subdetector_name', type=str,  
                         default="",
-                        help='data source selection')
+                        help='detector selection')
     parser.add_argument('-d', '--datatype', type=str, choices=['iid', 'ts'], default="ts",
                         help='data type selection')
     parser.add_argument('-m', '--memorysize', type=int, default=5,
