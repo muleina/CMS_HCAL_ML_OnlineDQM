@@ -24,7 +24,7 @@ Example:
 ## Subdetector Segmentation Map Generation from HCAL-Emap 
 Generates the spatial mask [64 x 72 x 7] to select the active channels per a given subdetector w.r.t to digi-occupancy map
 
-Notebook: 
+Notebook: prepare_hcal_seg_subdetector_mask
 ![prepare_hcal_seg_subdetector_mask notebook](./examples/prepare_hcal_seg_subdetector_mask.ipynb)
 
 Script: 
@@ -44,7 +44,7 @@ Train and test dataset preparation: Prepare data sets for later to be employed f
 
 Data sets are stored in "/data/(main_rootfiles_dataset_dirname)/"
 
-Notebook: 
+Notebook: prepare_and_explore_datasets
 ![prepare_and_explore_datasets notebook](./examples/prepare_and_explore_datasets.ipynb)
 
 Script: 
@@ -95,9 +95,68 @@ Script (Temporal AD Model Training):
 
      python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
 
-Notebook: 
+
+Script (Temporal + Graph AD Model Training):
+      
+     python model_trainer.py -ma CNNGNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"node_edge_index_filename\":\"C:\\Users\\mulugetawa\\OneDrive - Universitetet i Agder\\CERN\\InductionProject\\CMS_HCAL_ML_OnlineDQM\\data\\HCAL_CONFIG\\he_graph_edge_array_indices_depth.npy\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts 
+
+
+Script (Temporal + Graph AD + GraphSTAD_Optimizer (RIN) Model Training):
+
+     python model_trainer.py -ma CNNGNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"use_graphstad_optimizer\":\"true\", \"node_edge_index_filename\":\"C:\\Users\\mulugetawa\\OneDrive - Universitetet i Agder\\CERN\\InductionProject\\CMS_HCAL_ML_OnlineDQM\\data\\HCAL_CONFIG\\he_graph_edge_array_indices_depth.npy\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+
+Script (Temporal + GraphSTAD_Optimizer (RIN) AD Model Training):
+     
+    python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"use_graphstad_optimizer\":\"true\", \"subdetector_name\":\"he\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+
+Script (Temporal + GraphSTAD_Optimizer (RIN + DC) AD Model Training): 
+
+    python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"use_graphstad_optimizer\":\"true\", \"subdetector_name\":\"he\", \"use_spatial_split\":\"true\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+
+
+Notebook: ad_model_developement notebook
 ![ad_model_developement notebook](./examples/ad_model_developement.ipynb)
 
+
+## Sample AD Results
+
+### HCAL Endcal: spatial hot channel anomaly, synthetically generated
+![HCAL Endcal: spatial hot channel anomaly, synthetically generated](./results/he_digi_spatial_flag_with_channel_anomaly_synthetic.png)
+
+### HCAL Endcal: spatial digi-occupancy map with injected hot channel anomaly
+![HCAL Endcal: spatial digioccupancy map with injected hot channel anomaly](./results/he_digi_spatial_map_with_channel_anomaly_synthetic.png)
+
+### HCAL Endcal: reconstructed spatial digi-occupancy map
+![HCAL Endcal: reconstructed spatial digi-occupancy map](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_pred.png)
+
+### HCAL Endcal: spatial map of the anomaly scores
+![HCAL Endcal: spatial map of the anomaly scores](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_score.png)
+
+## BibTeX Citation
+
+If you employ any part of the code, please kindly cite the following papers:
+```
+@article{asres2023spatio,
+  title={Spatio-temporal anomaly detection with graph networks for data quality monitoring of the hadron calorimeter},
+  author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Yu, David and Parygin, Pavel and Dittmann, Jay and Karapostoli, Georgia and Seidel, Markus and Venditti, Rosamaria and Lambrecht, Luka and others},
+  journal={Sensors},
+  volume={23},
+  number={24},
+  pages={9679},
+  year={2023},
+  publisher={MDPI}
+}
+
+@article{asres2024data,
+  title={Data Quality Monitoring through Transfer Learning on Anomaly Detection for the Hadron Calorimeters},
+  author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Parygin, Pavel and Yu, David and Dittmann, Jay and Collaboration, The CMS-HCAL},
+  journal={arXiv preprint arXiv:2408.16612},
+  year={2024}
+}
+```
 
 
 
