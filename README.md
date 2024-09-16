@@ -87,9 +87,11 @@ Script (Temporal Modeling Data sets):
     # TEST
     python model_datasets.py -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_ts -tr he_train_dataset_ts
 
+
 Script (Non-temporal AD Model Training):    
 
     python model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_iid
+
 
 Script (Temporal AD Model Training):    
 
@@ -97,7 +99,7 @@ Script (Temporal AD Model Training):
 
 
 Script (Temporal + Graph AD Model Training):
-      
+
      python model_trainer.py -ma CNNGNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"node_edge_index_filename\":\"C:\\Users\\mulugetawa\\OneDrive - Universitetet i Agder\\CERN\\InductionProject\\CMS_HCAL_ML_OnlineDQM\\data\\HCAL_CONFIG\\he_graph_edge_array_indices_depth.npy\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts 
 
 
@@ -123,17 +125,18 @@ Notebook: ad_model_developement notebook
 
 ## Sample AD Results
 
-### HCAL Endcal: spatial hot channel anomaly, synthetically generated
-![HCAL Endcal: spatial hot channel anomaly, synthetically generated](./results/he_digi_spatial_flag_with_channel_anomaly_synthetic.png)
+### HCAL Endcap: spatial hot channel anomaly, synthetically generated
+![HCAL Endcap: spatial hot channel anomaly, synthetically generated](./results/he_digi_spatial_flag_with_channel_anomaly_synthetic.png)
 
-### HCAL Endcal: spatial digi-occupancy map with injected hot channel anomaly
-![HCAL Endcal: spatial digioccupancy map with injected hot channel anomaly](./results/he_digi_spatial_map_with_channel_anomaly_synthetic.png)
+### HCAL Endcap: spatial digi-occupancy map with injected hot channel anomaly
+![HCAL Endcap: spatial digioccupancy map with injected hot channel anomaly](./results/he_digi_spatial_map_with_channel_anomaly_synthetic.png)
 
-### HCAL Endcal: reconstructed spatial digi-occupancy map
+### HCAL Endcap: reconstructed spatial digi-occupancy map
 ![HCAL Endcal: reconstructed spatial digi-occupancy map](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_pred.png)
 
-### HCAL Endcal: spatial map of the anomaly scores
-![HCAL Endcal: spatial map of the anomaly scores](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_score.png)
+### HCAL Endcap: spatial map of the anomaly scores
+![HCAL Endcap: spatial map of the anomaly scores](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_score.png)
+
 
 ## BibTeX Citation
 
