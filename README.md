@@ -1,9 +1,46 @@
 # CMS_HCAL_ML_OnlineDQM (Workgroup resource sharing repository)
- Machine learning for online-DQM-HCAL monitoring 
+ Machine learning for online-DQM-HCAL monitoring using digi-occupancy maps.([Presentation](https://indico.cern.ch/event/1078970/contributions/4833337/), [Paper 1](https://www.mdpi.com/1424-8220/23/24/9679), and [Paper 2](https://arxiv.org/abs/2408.16612).
+
+The repo is part of the DEtector System MOnitoring and Diagnostics (DESMOD) project, a collaboration between the CMS Experiment at CERN and the University of Agder, Norway.
+![Schematic_view_of_the_CMS](./docs/images/Schematic_view_of_the_CMS.jpg)
+
+The DESMOD aims to develop ML tools for the Hadron Calorimeter (HCAL)-Readout Boxes (RBXes). 
+The modeling includes Anomaly Detection, Anomaly Prediction, and Root-Cause Analysis across large high-dimensional sensor data sets.
+
+![DESMOD](./docs/images/phd_desmod_method_diagram_2.png)
+
+
+DESMOD-ML4DQM tools for the online-DQM to monitor the physics particle acquisition channels of the HCAL. 
+- online-DQM: provides online monitoring during data acquisition. It also generates monitoring histograms, e.g., a digi-occupancy map. 
+- Offline-DQM monitoring certifies the data quality after offline processing. 
+![The CMS DQM System](./docs/images/cms_hcal_dqm_diagram_3.jpg)
+
+
+## Motivation for ML4DQM-HCAL
+
+![hcal_dqm_motivation](./docs/images/hcal_dqm_motivation.JPG)
+
+Potential abnormal channels can be spotted from the digi-occupancy maps. 
+
+## The GraphSTAD Model: 
+
+This repo presents GraphSTAD, unsupervised deep learning model: robust anomaly detection (AD) and localization to capture diverse anomalies in different shapes and sizes. 
+
+GraphSTAD: Multilayered networks semi-supervised autoencoder for ML4DQM AD of the HE. 
+- It combines spatial (CNN and GNN) and temporal (RNN) learning networks. Euclidean and non-Euclidean spatial characteristics of the digi-occupancy map: 
+     - Conv3D: proximally arranged channels (Euclidean distance) are exposed to particle hits around their region.  
+     - GCN: channels share a common backend RBX that results in a non-Euclidean spatial distance due to shared local variations of the interconnected circuits and environmental impact.
+
+
+![GraphSTAD_blocks](./docs/images/GraphSTAD_blocks.jpg)
+
+![ml4dqm_he_diagdram](./docs/images/ml4dqm_he_diagdram.jpg)
+
+The following sections provide end-to-end steps from map extraction from the root file to AD model testing and validation using GrapSTAD and its variants. 
 
  ## Root TH3 file (generated using HcalAnalyzer) to numpy conversion for the ML HCAL DQM Digioccupancy  
  
-Convertor script is in ![hcalanalyzer_root_to_numpy.py](./src/hcalanalyzer_root_to_numpy.py) 
+The convertor script is in ![hcalanalyzer_root_to_numpy.py](./src/hcalanalyzer_root_to_numpy.py) 
 
 Example:
  
@@ -40,7 +77,7 @@ Master dataset preparation: Exports list of runs from root to NumPy. This create
 
 Exploration dataset preparation: Prepare the dataset for data exploration and analysis. This creates "explore_dataset" directory. 
 
-Train and test dataset preparation: Prepare data sets for later to be employed for ML modeling. This creates "train_dataset" and "tes_dataset" directories. 
+Train and test dataset preparation: Prepare data sets for later use in ML modeling. This creates "train_dataset" and "tes_dataset" directories. 
 
 Data sets are stored in "/data/(main_rootfiles_dataset_dirname)/"
 
