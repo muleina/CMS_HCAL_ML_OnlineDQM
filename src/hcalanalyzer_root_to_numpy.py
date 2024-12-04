@@ -236,10 +236,10 @@ def rootfile_loader(filepath, depth_size=8, isrun_setting=True, **kwargs):
 if __name__ == '__main__':
     # Example
     # set file path
-    filepath = r"/home/asugu/work/CMS_HCAL_ML_OnlineDQM/data/ZeroBias/Hcal4DQMAnalyzerCut20fC_Run360019/output_1.root" #change path to your local path
+    filepath = r"../data/ZeroBias2024/valid/Run379660/output.root" # change path to your local path
 
     # without plots, faster processing
- #   TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=False)
+    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=False)
 
     # or with plots
 #    TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=8, isrun_setting=True, isplot=True) # change depth_size according to the included number of hist3d_depthX histograms in the root file

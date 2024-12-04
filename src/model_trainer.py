@@ -29,7 +29,7 @@ import torch.optim as optim
 import torch.nn as nn
 import torch
 from collections import OrderedDict
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report, roc_auc_score, roc_curve, auc, precision_recall_curve, average_precision_score
+from sklearn.metrics import confusion_matrix, roc_auc_score
 
 
 current_path = os.path.abspath(os.path.dirname(__file__))
@@ -481,6 +481,7 @@ def ad_model_generator(**kwargs):
         "train_data_filename": "train_dataset",
         "model_dir": "",
         "data_dirpath": "",
+<<<<<<< HEAD
         "e_num_conv_layers": 4, 
         "latent_dim": 4, # [2, 4, 8, 16, 32] increase this to improve accuracy and reduce to speed up training
         "rnn_model": "lstm",
@@ -488,8 +489,18 @@ def ad_model_generator(**kwargs):
         "isplot": False,
         "num_epochs": 250,
         "early_stop_epoch": 10,
+=======
+        "e_num_conv_layers": 2, 
+        "latent_dim": 8, # [2, 4, 8, 16, 32] increase this to improve accuracy and reduce to speed up training
+        "rnn_model": "lstm",
+        "shuffle": False,
+        "isplot": False,
+        "num_epochs": 100,
+        "early_stop_epoch": 5,
+>>>>>>> 6422a64 (major update)
         "verbose": 1,
-        "learning_rate": 0.001,
+         "learning_rate": 0.0005, # for cnn and rnn
+        #"learning_rate": 0.01, # for gnn
         "weight_decay": 1e-7,
         "num_layers": 1,
         "isvariational": True,
@@ -516,7 +527,7 @@ def ad_model_generator(**kwargs):
     model_alg = kwargs.get("model_alg", "CNNRNNAE_MultiDim_SPATIAL")
     shuffle = kwargs.get("shuffle", False)
     batch_size = kwargs.get("batch_size", 4)
-    latent_dim = kwargs.get("latent_dim", 32)
+    latent_dim = kwargs.get("latent_dim", 8)
     vae_reg_beta = kwargs.get("vae_reg_beta", 0.001)
     kwargs["vae_reg_beta"] = vae_reg_beta
     valid_size = kwargs.get("valid_size", 0.20)
@@ -548,18 +559,42 @@ def ad_model_generator(**kwargs):
 
     args.update(kwargs_model)
 
+    use_graphstad_optimizer = args.pop("use_graphstad_optimizer", False)
+    use_spatial_split = args.pop("use_spatial_split", False)
+
     # init AD model
-    MODEL_SEL = eval(model_alg)
-    ae_model = MODEL_SEL(feature_dim, latent_dim, target_dim, spatial_dims,
-                            memorysize=memorysize,
-                            **args
-                            )
+    node_edge_index = None
+    if "GNN" in model_alg: 
+        if use_spatial_split:
+            raise "node_edge_index is not generated yet for the GraphSTAD optimizer with use_spatial_split activated. Use use_spatial_split=False."
+        
+        node_edge_index_filename = args.pop("node_edge_index_filename", None)
+        if not isinstance(node_edge_index_filename, str):
+            raise f"node_edge_index_filename: {node_edge_index_filename} must is string data, holding the path to node_edge_index data of the detector."
+        
+        node_edge_index = util.load_npdata(rf"{node_edge_index_filename}")
+        node_edge_index.shape
+    
+
+    if not use_graphstad_optimizer:
+        MODEL_SEL = eval(model_alg)
+        ae_model = MODEL_SEL(feature_dim, latent_dim, target_dim, spatial_dims,
+                                memorysize=memorysize, node_edge_index=node_edge_index,
+                                **args
+                                )
+    else:
+        model_alg = args.pop("model_alg", "CNNRNNAE_MultiDim_SPATIAL")
+        ae_model = GraphSTAD_RIN_DC_MultiDim_SPATIAL(model_alg, feature_dim, latent_dim, target_dim, spatial_dims,
+                                                        memorysize=memorysize, node_edge_index=node_edge_index, use_rnorm_spatial_div=2, 
+                                                     use_spatial_split=use_spatial_split, 
+                                                    **args)
+
     print(ae_model)
 
     # Number of runid in the training datasets
     train_data.source_files = [None]
 
-    model_dirpath, model_id = create_unique_model_filepath(model_alg, train_data)
+    model_dirpath, model_id = create_unique_model_filepath(f"GraphSTAD_RIN_DC__{model_alg}" if use_graphstad_optimizer else model_alg, train_data)
 
     print(ae_model)
     # model trainer
@@ -572,8 +607,9 @@ def ad_model_generator(**kwargs):
     # model training configuration
     ae_model, train_data = modeltrainerObj.config_model(ae_model, train_data, **kwargs)
    
-    kwargs["mask"] = train_data.mask
+    kwargs["mask"] = train_data.mask # is inactive mask
     
+    ae_model.mask_dims = train_data.mask.shape
     # model training
     ae_model, train_history = modeltrainerObj.train_model(ae_model, **kwargs)
     
@@ -635,7 +671,7 @@ if __name__ == '__main__':
     parser.add_argument('-k', '--kwargs', type=str, default="",
                         help='training parameters')
     parser.add_argument('-km', '--kwargs_model', type=str, default="{}",
-                        help='kwargs_model such as dict \\"use_attention: false, nodropout: [encoder]\\"')
+                        help='kwargs_model such as dict "{\"key1\": value, \"key2\": [\"value21\", \"value22\"]}"')
 
     args = parser.parse_args()
     print(args)
@@ -646,4 +682,16 @@ if __name__ == '__main__':
 # python3 model_trainer.py -ma CNNFNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td HBHEHFHO/he_train_dataset_iid
 
 # temporal
-# python3 model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HBHEHFHO -dp "/Users/asugu/Desktop/CMS_HCAL_ML_OnlineDQM/data" -td HBHEHFHO/he_train_dataset_ts
+# python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+# temporal + graph
+# python model_trainer.py -ma CNNGNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"node_edge_index_filename\":\"C:\\Users\\mulugetawa\\OneDrive - Universitetet i Agder\\CERN\\InductionProject\\CMS_HCAL_ML_OnlineDQM\\data\\HCAL_CONFIG\\he_graph_edge_array_indices_depth.npy\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+# temporal + graph + GraphSTAD_Optimizer RIN
+# python model_trainer.py -ma CNNGNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"use_graphstad_optimizer\":\"true\", \"node_edge_index_filename\":\"C:\\Users\\mulugetawa\\OneDrive - Universitetet i Agder\\CERN\\InductionProject\\CMS_HCAL_ML_OnlineDQM\\data\\HCAL_CONFIG\\he_graph_edge_array_indices_depth.npy\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+# temporal + GraphSTAD_Optimizer + DC
+# python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"subdetector_name\":\"he\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
+
+# temporal + GraphSTAD_Optimizer + DC + RIN
+# python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"subdetector_name\":\"he\", \"use_spatial_split\":\"true\",\"use_graphstad_optimizer\":\"true\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts

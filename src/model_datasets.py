@@ -475,7 +475,7 @@ if __name__ == '__main__':
     
     parser.add_argument('-s', '--subdetector_name', type=str,  
                         default="",
-                        help='data source selection')
+                        help='detector selection')
     parser.add_argument('-d', '--datatype', type=str, choices=['iid', 'ts'], default="ts",
                         help='data type selection')
     parser.add_argument('-m', '--memorysize', type=int, default=5,
@@ -512,7 +512,7 @@ if __name__ == '__main__':
 
     # checking prepare dataset
     model_data_ts = util.load_pickle("{}/{}/{}_{}.pkl".format(data_path,
-            args["dataset"].replace('/', '_'), args["subdetector_name"], args["data_filename"]))
+            args["dataset"], args["subdetector_name"], args["data_filename"]))
 
     print(model_data_ts.shape())
     print(model_data_ts.mask.shape)
@@ -520,14 +520,14 @@ if __name__ == '__main__':
 
 # non temporal
 # TRAIN
-# python3 model_datasets.py -it -s he -d iid -m 1 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_iid 
+# python model_datasets.py -it -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_iid 
 # TEST
-# python3 model_datasets.py -s he -d ts -m 1 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_iid -tr train_dataset_iid
+# python model_datasets.py -s he -d ts -m 1 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_iid -tr he_train_dataset_iid
 
 
 # temporal
 # TRAIN
-# python3 model_datasets.py -it -s he -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_train_dataset" -td train_dataset_ts 
+# python model_datasets.py -it -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_train_dataset" -td he_train_dataset_ts 
 
 # TEST
-# python3 model_datasets.py -s he -d ts -m 5 -is max -ds HBHEHFHO -np "/Users/asugu//Desktop/CMS_HCAL_ML_OnlineDQM/data/HBHEHFHO/hbhehfho_test_dataset" -td test_dataset_ts -tr train_dataset_ts
+# python model_datasets.py -s he -d ts -m 5 -is minmax -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -np "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data\HBHE\he_test_dataset" -td he_test_dataset_ts -tr he_train_dataset_ts

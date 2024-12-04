@@ -151,21 +151,20 @@ class ModelInterface():
         target_data = target_data.to(device)
 
         print(input_data.shape, target_data.shape)
-        
         print("model prediction...")
     
         pred_datas = []
-        # with torch.no_grad():
-        for i in tqdm(range(len(input_data))):
-            pred = modelObj(input_data[i:i+1], keep_hidden_states=keep_hidden_states, return_with_encoded=True, **kwargs)
-        
-            if isinstance(pred, tuple):
-                if len(pred) > 1:
-                    pred_datas.append(pred[0])
+        with torch.no_grad():
+            for i in tqdm(range(len(input_data))):
+                pred = modelObj(input_data[i:i+1], keep_hidden_states=keep_hidden_states, return_with_encoded=True, **kwargs)
+            
+                if isinstance(pred, tuple):
+                    if len(pred) > 1:
+                        pred_datas.append(pred[0])
+                    else:
+                        pred_datas.append(pred[0])
                 else:
-                    pred_datas.append(pred[0])
-            else:
-                pred_datas.append(pred)
+                    pred_datas.append(pred)
 
         pred_data = torch.cat(pred_datas, dim=0).to(device)
 
@@ -494,7 +493,13 @@ def get_named_layers(net, tag=""):
                                                       )
                 named_layers[layer_name] = mod
                 act_idx += 1
-        
+            # elif isinstance(mod, (dgl.nn.pytorch.GraphConv)):
+            #     layer_name = '{}_gConv{}'.format(tag,
+            #                                      gconv_idx
+            #                                      )
+            #     named_layers[layer_name] = mod
+            #     gconv_idx += 1
+
     return named_layers
 
 def round_up_to_even(f, only_odd=True):
@@ -539,9 +544,28 @@ def get_optimal_kernel_size(S, K):
   vfunc = np.vectorize(lambda k: int(round_down_to_odd(k)))
   return vfunc(K)
 
+def mask_upsampled_3d_with_pooled_indices(x_upsampled,
+                                          indices
+                                          ) -> torch.FloatTensor:
+    '''
+    x_upsampled = [bxCxspatial]
+    indices = [bxCxspatial//2]
+    '''
+    indices_ = indices.detach().clone()
+    mask = 0*x_upsampled.detach().clone()
+    
+    mask = mask.reshape(mask.shape[:2] + (-1,))
+    indices = indices.reshape(indices.shape[:2] + (-1,))
+    mask = mask.scatter(2, indices, 1) 
+    mask = mask.reshape(x_upsampled.shape)
+    mask = mask.type(torch.bool)
+    x_upsampled[~mask] = 0
+    return x_upsampled
+
 
 class AEModelTemplate():
     def __init__(self, **kwargs):
+        self.model_type = "ae_ad"
         self.use_sparse = kwargs.get("use_sparse", False)
         self.feature_dim = kwargs.get("feature_dim", None)
         self.target_dim = kwargs.get("target_dim", None)
@@ -745,8 +769,10 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.pool_size = kwargs.get("pool_size", (2, 2, 2))
         self.use_res = kwargs.get("use_res", False)
         self.norm_layer = kwargs.get("norm_layer", "bn")
-        self.activation = kwargs.get("activation", "relu")
-
+        self.activation = kwargs.get("activation", "leakyrelu")
+        self.leakyrelu_negative_slope = kwargs.get("leakyrelu_negative_slope", 0.5)
+        self.upsample_layer = kwargs.get("upsample_layer", "unpool")
+        
         self.nodropout = kwargs.get("nodropout", ["encoder", "decoder"])
         self.e_isnodropout = "encoder" in self.nodropout
         self.d_isnodropout = "decoder" in self.nodropout
@@ -844,11 +870,12 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                                        kernel_size=self.e_kernel_size[i], stride=self.encoder_stride,
                                        dilation=1,
                                        bias=self.bias,
-                                       padding='same',
+                                    #    padding='same',
+                                       padding=tuple(self.e_kernel_size[i]//2),
                                        groups=self.no_group_features),
                     nn.Dropout(self.dropout) if not self.e_isnodropout else None,
                     None if self.norm_layer is None else self.norm_module(self.e_layer_num_inout[i+1]),
-                    self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act() if isinstance(self.act(), nn.LeakyReLU) else self.act()),
+                    self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act(negative_slope=self.leakyrelu_negative_slope) if isinstance(self.act(), nn.LeakyReLU) else self.act()),
                   self.pooling(np.minimum(self.e_layer_spatial_dim[i], self.pool_size).tolist(), return_indices=True, ceil_mode=True),
                 )
                 for i in range(self.e_num_conv_layers)
@@ -858,7 +885,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             self.d_conv = nn.ModuleList(
                 [
                     SequentialCustom(
-                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()),
+                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()) if self.upsample_layer == "unpool" else  nn.Upsample(size=tuple(self.d_layer_spatial_dim[i+1])),
                         self.d_conv_module(in_channels=self.d_layer_num_inout[i], out_channels=self.d_layer_num_inout[i+1],
                                            kernel_size=self.d_kernel_size[
                             i], stride=self.decoder_stride,
@@ -868,7 +895,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                             groups=self.no_group_features),
                         nn.Dropout(self.dropout) if not self.d_isnodropout else None,
                         None if self.norm_layer is None else self.norm_module(self.d_layer_num_inout[i+1]),
-                        self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act() if isinstance(self.act(), nn.LeakyReLU) else self.act()),
+                        self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act(negative_slope=self.leakyrelu_negative_slope) if isinstance(self.act(), nn.LeakyReLU) else self.act()),
                     )
                     for i in range(self.d_num_conv_layers)
                 ])
@@ -876,8 +903,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             self.d_conv = nn.ModuleList(
                 [
                     SequentialCustom(
-                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()),
-
+                        self.unpooling(np.minimum(self.d_layer_spatial_dim[i+1], self.pool_size).tolist()) if self.upsample_layer == "unpool" else nn.Upsample(size=tuple(self.d_layer_spatial_dim[i+1])),
                         self.d_conv_module(in_channels=self.d_layer_num_inout[i], out_channels=self.d_layer_num_inout[i+1],
                                            kernel_size=self.d_kernel_size[
                             i], stride=self.decoder_stride,
@@ -887,7 +913,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                             groups=self.no_group_features),
                         nn.Dropout(self.dropout) if not self.d_isnodropout else None,
                         None if self.norm_layer is None else self.norm_module(self.d_layer_num_inout[i+1]),
-                        self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act() if isinstance(self.act(), nn.LeakyReLU) else self.act()),
+                        self.act(inplace=False) if isinstance(self.act(), nn.ReLU) else (self.act(negative_slope=self.leakyrelu_negative_slope) if isinstance(self.act(), nn.LeakyReLU) else self.act()),
                     )
                     for i in range(self.d_num_conv_layers)
                 ])
@@ -933,7 +959,7 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
 
         x = x.permute(
             (0, ) + tuple(np.arange(2, self.spatial_dim_len+2).tolist()) + (1, ))
-
+        
         return x
         
     def decoder(self, x, **kwargs):
@@ -954,12 +980,16 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
                 elif x_res is not None and isinstance(layer, self.unpooling):
                     x = x + x_res
 
-            if isinstance(layer, self.unpooling):
+            if isinstance(layer, self.unpooling) and self.upsample_layer == "unpool":
                 x = layer(
                     x, indices=self.e_pool_idx[n_layer-j], output_size=self.e_pool_in_size[n_layer-j])
                 j = j + 1
+
             else:
                 x = layer(x)
+                if isinstance(layer, nn.Upsample):
+                    x = mask_upsampled_3d_with_pooled_indices(x, self.e_pool_idx[n_layer-j])
+                    j = j + 1
 
         x = self.d_conv_final(x)
 
@@ -967,6 +997,82 @@ class CNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
             (0, ) + tuple(np.arange(2, self.spatial_dim_len+2).tolist()) + (1, ))
 
         return x
+
+
+# import dgl
+# class GNN_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
+#     '''
+#     GNN (1d/2d/3d) encoder
+#     '''
+
+#     def __init__(self, feature_dim, latent_dim, target_dim, spatial_dims, node_edge_index,  **kwargs):
+
+#         super().__init__()
+
+#         self.model_type = "ae_ad"
+#         self.spatial_dims = spatial_dims
+#         self.latent_dim = latent_dim
+#         self.target_dim = target_dim
+#         self.e_num_gconv_layers = kwargs.get("e_num_gconv_layers", 4)
+
+#         self.e_gconv_module = dgl.nn.pytorch.GraphConv
+#         self.e_gpool_module = dgl.nn.GlobalAttentionPooling
+        
+#         print(node_edge_index.shape)
+#         # make sure data input is max node id on the edge
+#         self.node_max_node_id = node_edge_index.max()
+#         self.node_edge_index = dgl.graph(
+#             tuple(node_edge_index), idtype=torch.int32)  # for dgl
+#         self.node_edge_index = self.node_edge_index.to(device=device)
+
+#         # GN
+#         self.node_feature_dim = feature_dim
+#         self.e_layer_num_inout_g = [self.node_feature_dim]
+#         self.e_layer_num_inout_g.extend(
+#             [np.max([1, 4//(1**i)]) * latent_dim for i in range(self.e_num_gconv_layers)])
+
+#         print("self.e_layer_num_inout_g: ", self.e_layer_num_inout_g)
+
+#         self.e_gconv = nn.ModuleList(
+#                 [
+#                     SequentialCustom(
+#                         self.e_gconv_module(self.e_layer_num_inout_g[i], self.e_layer_num_inout_g[i+1], norm="both",
+#                                             weight=True, bias=True, allow_zero_in_degree=True, 
+#                                             ),  
+#                         nn.ReLU(),
+#                     )
+#                     for i in range(self.e_num_gconv_layers)
+#                 ])
+
+#         # pooling
+#         gate_nn = nn.Linear(self.e_layer_num_inout_g[-1], 1)
+#         self.weight_init(gate_nn)
+#         self.e_gpool = self.e_gpool_module(gate_nn)
+
+#         # curtail to salve senstitveity to random seed ini. has good effect on reconstruction performance
+#         for layer in self.e_gconv:
+#             if isinstance(layer, self.e_gconv_module):
+#                 self.weight_init(layer)
+            
+#         self.e_gconv = SequentialCustom(get_named_layers(self.e_gconv, tag="e"))
+            
+#     def encoder(self, x, **kwargs):
+#         x = util.convert_to_graph_node_data(x.contiguous(), feature_dims=[-1])
+
+#         x = x[:, :self.node_max_node_id + 1].contiguous()
+        
+#         x_g_shape = x.size()
+#         batch = x_g_shape[0]
+#         g = dgl.batch([self.node_edge_index]*batch)
+        
+#         x = x.view((-1, x.shape[-1]))
+
+#         for i, layer in enumerate(self.e_gconv):
+#             x = layer(g, x) if isinstance(layer, self.e_gconv_module) else layer(x) 
+            
+#         x = self.e_gpool(g, x)  # [bsxfeature]
+
+#         return x
 
 
 class FNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
@@ -1104,21 +1210,22 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.d_layer_spatial_dim = d_layer_spatial_dim
         self.rnn_model = rnn_model
         self.e_num_nn_layers = kwargs.get("e_num_nn_layers", 2)
+        self.e_layer_num_inout_g = kwargs.get("e_layer_num_inout_g", 0) # for gnn fe
         self.d_num_nn_layers = self.e_num_nn_layers
-    
+        self.keep_hidden_states = False
         self.num_layers = 1
  
         rnn_dict = {"rnn": nn.RNN, "lstm": nn.LSTM, "gru": nn.GRU}
         self.rnn_module = rnn_dict[self.rnn_model.lower()]
 
-        print("self.e_num_nn_layers: {self.e_num_nn_layers}, self.d_num_nn_layers: {self.d_num_nn_layers}")
+        print(f"self.e_num_nn_layers: {self.e_num_nn_layers}, self.d_num_nn_layers: {self.d_num_nn_layers}")
 
         # RNN
         self.isbidxn = [False]*self.e_num_nn_layers
         self.isbidxn_scale = [1]*self.e_num_nn_layers
 
         self.e_layer_num_inout_rnn = [
-                np.prod(self.e_layer_spatial_dim[-1])*self.e_layer_num_inout[-1]]  # input from multiple feature extraction blocks
+                np.prod(self.e_layer_spatial_dim[-1])*self.e_layer_num_inout[-1] + self.e_layer_num_inout_g]  # input from multiple feature extraction blocks
 
         self.e_layer_num_inout_rnn.extend(
             [4*latent_dim for i in range(self.e_num_nn_layers-1)])
@@ -1170,12 +1277,13 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.e_rnn = SequentialCustom(get_named_layers(self.e_rnn, tag="e"))
         self.d_rnn = SequentialCustom(get_named_layers(self.d_rnn, tag="d"))
 
-    def encoder(self, x, **kwargs):
+    def encoder(self, x, x_exo=None, **kwargs):
        
         self.conv_last_shape = x.shape
       
         x = x.reshape(self.conv_last_shape[0:2] + (-1, ))
-
+        if x_exo is not None:
+            x = torch.cat((x, x_exo), 2)  # concat cnn and gnn features
         for i, layer in enumerate(self.e_rnn):
             if self.isreset_hstate["e"]:
                 self.e_rnn_hidden.append(self.init_hidden(
@@ -1420,11 +1528,10 @@ class CNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
 
         squeeze_unused_dims = tuple(
             np.arange(-(x_dim_len - self.cnn_block.spatial_dim_len - 2), -1).tolist())
-
         for i, dim in enumerate(squeeze_unused_dims):
             x = x.squeeze(dim)
 
-        if not self.keep_hidden_states or not keep_hidden_states:
+        if not self.rnn_block.keep_hidden_states or not keep_hidden_states:
             self.rnn_block.e_rnn_hidden = []
             self.rnn_block.d_rnn_hidden = []
 
@@ -1461,4 +1568,365 @@ class CNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
     def predict(self, X, **kwargs):
         self.eval()  # set into evaluation mode
         return ModelInterface().predict(self, X, **kwargs)
+
+
+# GraphSTAD
+class CNNGNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
+    '''
+    CNN(1d/2d/3d)+GNN+RNN+AE: GraphSTAD, GNN is not supported by ONNX
+    '''
+
+    def __init__(self, feature_dim, latent_dim, target_dim, spatial_dims, node_edge_index,
+                 memorysize=5, **kwargs):
+        
+        # super function is used to use classes of parent class
+        super().__init__()
+
+        AEModelTemplate.__init__(self, datatype="ts", latent_dim=latent_dim, feature_dim=feature_dim,
+                                 memorysize=memorysize, **kwargs)
+        
+        self.cnn_block = CNNAE_MultiDim_SPATIAL_Block(feature_dim, latent_dim, target_dim, spatial_dims,
+                                        memorysize=memorysize, **kwargs)
+        
+        self.gnn_block = GNN_MultiDim_SPATIAL_Block(feature_dim, latent_dim, target_dim, spatial_dims, 
+                                        node_edge_index,
+                                        e_num_gconv_layers=self.cnn_block.e_num_conv_layers,
+                                        **kwargs)
+
+        self.rnn_block = RNNAE_MultiDim_SPATIAL_Block(
+                                     self.cnn_block.e_layer_num_inout, 
+                                     self.cnn_block.e_layer_spatial_dim, self.cnn_block.d_layer_num_inout, self.cnn_block.d_layer_spatial_dim, 
+                                     latent_dim, target_dim, e_layer_num_inout_g=self.gnn_block.e_layer_num_inout_g[-1],
+                                 **kwargs)
+        
+        if self.isvariational:
+            # VAE layer
+            print("variational encoder is used...")
+            self.variational_layer = VAEModelTemplate(
+                dim_in=self.latent_dim, dim_out=latent_dim, variational_beta=kwargs.get("variational_beta", 0.01))
+       
+    def encoder(self, x, **kwargs):
+        '''
+        x: [batchxtxietaxiphixdepthxfeature]
+        y: [batchx1xlatent]
+        '''
+        x = x.to(device=device)
+
+        x_org = x.detach().clone()
+
+        # CNN
+        self.e_pool_idx = []
+        self.e_pool_in_size = []
+        t_size = x.size()[1]  # time window size
+        x_c_over_t = []
+        for t in range(t_size):
+            x_t = x[:, t]
+            x_t = self.cnn_block.encoder(x_t)
+            x_c_over_t.append(x_t.unsqueeze(1))
+            self.e_pool_idx.append(self.cnn_block.e_pool_idx)
+            self.e_pool_in_size.append(self.cnn_block.e_pool_in_size)
+
+        x_c = torch.cat(tuple(x_c_over_t), 1)
+
+        # GNN
+        x_g_over_t = []
+        for t in range(t_size):
+            x_t = x_org[:, t]
+            x_t = self.gnn_block.encoder(x_t)
+            x_g_over_t.append(x_t.unsqueeze(1))
+
+        x_g = torch.cat(tuple(x_g_over_t), 1)
+
+        # RNN
+        x = self.rnn_block.encoder(x_c, x_exo=x_g)
+
+        # VAE
+        if self.isvariational:
+            x, latent_mu, latent_logvar = self.variational_layer(
+                x, istrain_mode=self.training)
+
+            return x, latent_mu, latent_logvar
+
+        return x
+
+    def decoder(self, x, **kwargs):
+        # x = x.squeeze(1)
+
+        # RNN
+        x = self.rnn_block.decoder(x)
+
+        # CNN
+        t_size = x.size()[1]  # time window size
+        x_over_t = []
+        for t in range(t_size):
+            x_t = x[:, t]
+            self.cnn_block.e_pool_in_size = self.e_pool_in_size[t]
+            self.cnn_block.e_pool_idx = self.e_pool_idx[t]
+            x_t = self.cnn_block.decoder(x_t)
+            x_over_t.append(x_t.unsqueeze(1))
+            
+        x = torch.cat(tuple(x_over_t), 1)
+        
+        return x
+
+    def forward(self, x, keep_hidden_states=False, return_with_encoded=False, **kwargs):
+        '''
+        x: [batchxtxietaxiphixdepthxfeature]
+        y: [batchxtxietaxiphixdepthxfeature]
+        '''
+
+        x_dim_len = x.ndim
+
+        squeeze_unused_dims = tuple(
+            np.arange(-(x_dim_len - self.cnn_block.spatial_dim_len - 2), -1).tolist())
+        for i, dim in enumerate(squeeze_unused_dims):
+            x = x.squeeze(dim)
+
+        if not self.rnn_block.keep_hidden_states or not keep_hidden_states:
+            self.rnn_block.e_rnn_hidden = []
+            self.rnn_block.d_rnn_hidden = []
+
+        self.rnn_block.keep_hidden_states = keep_hidden_states
+
+        self.rnn_block.check_reset_state()
+
+        if self.isvariational:
+            encoded, latent_mu, latent_logvar = self.encoder(x, **kwargs)
+        else:
+            encoded = self.encoder(x, **kwargs)
+
+        if self.get_encoded:
+            return encoded
+        else:
+            x = self.decoder(encoded)
+
+        for i, dim in enumerate(squeeze_unused_dims):
+            x = x.unsqueeze(dim)
+
+        # release memory
+        if not self.rnn_block.keep_hidden_states:
+            self.rnn_block.e_rnn_hidden = []
+            self.rnn_block.d_rnn_hidden = []
+
+        if return_with_encoded:
+            return x, encoded
+
+        if self.isvariational:
+            return x, latent_mu, latent_logvar
+
+        return x
+    
+    def predict(self, X, **kwargs):
+        self.eval()  # set into evaluation mode
+        return ModelInterface().predict(self, X, **kwargs)
+
+
+class GraphSTAD_Optimizer():
+    '''
+    Accuracy and speed optimizer
+    '''
+    @staticmethod
+    def minus_plus_rbx_split(x, mask_split_config):
+        '''dimension compression (DC) split spatial map of M and P sides'''
+
+        range_minus = mask_split_config["range_minus"] 
+        range_plus = mask_split_config["range_plus"] 
+      #  print("HEY THE FUCK HOO")
+       # print(range_minus, range_plus)
+        x_minus = torch.flip(x[:, :, range_minus[0]+42:range_minus[1]+42+1], [2])
+        x_plus = x[:, :, range_plus[0]+42-1:range_plus[1]+42-1+1]
+
+        # x_minus = torch.flip(x[:, :, range_minus[0]+32:range_minus[1]+32+1], [2])
+        # x_plus = x[:, :, range_plus[0]+32-1:range_plus[1]+32-1+1]
+
+        # print(x_minus.shape, x_plus.shape)
+        # print(x.shape)
+        return x_minus, x_plus
+
+    @staticmethod
+    def minus_plus_rbx_split_merge(x, mask_split_config, merge_shape):
+        '''stores map dimension, merging the P and M sides'''
+
+        range_minus = mask_split_config["range_minus"] 
+        range_plus = mask_split_config["range_plus"] 
+
+        x_minus = x[:x.shape[0]//2]
+        x_plus = x[x.shape[0]//2:]
+        
+        x_merge = torch.zeros((x.shape[0]//2, ) + merge_shape).to(device)
+
+        x_minus = torch.flip(x_minus, [2])
+        # print(x_minus.shape, x_plus.shape)
+
+        # x_merge[:, :, range_minus[0]+32:range_minus[1]+32+1].copy_(x_minus)   ## change to 42???
+        # x_merge[:, :, range_plus[0]+32-1:range_plus[1]+32-1+1].copy_(x_plus)
+
+        x_merge[:, :, range_minus[0]+42:range_minus[1]+42+1].copy_(x_minus)   ## change to 42???
+        x_merge[:, :, range_plus[0]+42-1:range_plus[1]+42-1+1].copy_(x_plus)
+        # print("minus_plus_rbx_merge shape: ")
+        # print(x_merge.shape)
+        return x_merge
+    
+    @staticmethod
+    def rin_transform(x, use_rnorm_spatial_div):
+        '''applies reverse normalization (RIN)'''
+        # Reversible normalization to mitigate LHC non-linearity: digi vs number of events
+        # use_rnorm_spatial_div = 2 for the iphi axis
+
+        x = x.type(torch.float64)
+        mask_nonzero = x != 0
+        mask_nonzero_sum = mask_nonzero.sum(dim=use_rnorm_spatial_div+1, keepdim=True)
+        mask_nonzero_sum[mask_nonzero_sum==0] = 1 # to void div by zero
+        x_med = x.sum(dim=use_rnorm_spatial_div+1, keepdim=True).div(mask_nonzero_sum) # calc average channel digi
+        x_med[x_med==0] = 1 # to void div by zero
+        x = x.div(x_med) # normalize digi by average channel digi
+        x_med = x_med.type(torch.float32)
+        x = x.type(torch.float32)
+        return x, x_med
+
+    @staticmethod
+    def rin_inverse_transform(x, x_med):
+        '''restores reverse normalization'''
+        x = x.mul(x_med)
+        return x
+
+# GraphSTAD+GraphSTAD_Optimizer: RIN + DC
+class GraphSTAD_RIN_DC_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
+    '''
+    CNN(1d/2d/3d)+GNN+RNN+AE with GraphSTAD_Optimizer
+    '''
+
+    def __init__(self, model_alg, feature_dim, latent_dim, target_dim, spatial_dims,
+                                                        memorysize=5, node_edge_index=None, 
+                                                        use_rnorm_spatial_div=2, use_spatial_split=False, subdetector_name=None, **kwargs):
+        
+        # super function is used to use classes of parent class
+        super().__init__()
+
+        AEModelTemplate.__init__(self, **kwargs)
+
+        self.model_alg = model_alg
+        self.subdetector_name = subdetector_name
+        self.use_rnorm_spatial_div = use_rnorm_spatial_div # 2 for the iphi axis, do not change
+        self.use_spatial_split = use_spatial_split
+
+        self.spatial_dims = list(spatial_dims[:])
+        self.spatial_dims_full = tuple(spatial_dims[:])
+
+        if self.use_spatial_split:
+            if self.subdetector_name == "he":
+                self.valid_spatial_ranges_dim = 0
+                self.valid_spatial_ranges = [[-29, -16], [16, 29]]
+            elif self.subdetector_name == "hb":
+                self.valid_spatial_ranges_dim = 0
+                self.valid_spatial_ranges = [[-16, -1], [1, 16]]
+            elif self.subdetector_name == "ho":
+                self.valid_spatial_ranges_dim = 0
+                self.valid_spatial_ranges = [[-16, -1], [1, 16]]
+            elif self.subdetector_name == "hf":
+                self.valid_spatial_ranges_dim = 0
+                self.valid_spatial_ranges = [[-42, -29], [29, 42]]
+            else:
+                raise f"valid_spatial_ranges is not implemnted for {self.subdetector_name}."
+            
+            self.mask_split_config= {"dim":self.valid_spatial_ranges_dim, "range_minus":self.valid_spatial_ranges[0], "range_plus":self.valid_spatial_ranges[1]}
+            print(f"before DC spatial_dims: {spatial_dims}")
+            spatial_dims = list(spatial_dims[:])
+            spatial_dims[self.valid_spatial_ranges_dim] = self.valid_spatial_ranges[1][1] - self.valid_spatial_ranges[1][0] + 1
+            print(f"after DC spatial_dims: {spatial_dims}")
+
+            self.spatial_dims = spatial_dims
+
+        MODEL_SEL = eval(self.model_alg)
+        self.model = MODEL_SEL(feature_dim, latent_dim, target_dim, spatial_dims,
+                                                        memorysize=memorysize, node_edge_index=node_edge_index, **kwargs)
+        
+        # self.isvariational = self.model.isvariational
+        # self.reg_beta = self.model.reg_beta
+        # # self.criterion = self.model.criterion
+        # self.loss = self.model.loss
+        # self.loss_scale = self.model.loss_scale
+        # self.pred_loss = self.model.pred_loss
+
+    def forward(self, x, keep_hidden_states=False, return_with_encoded=False, **kwargs):
+        '''
+        x: [batchxtxietaxiphixdepthxfeature]
+        y: [batchxtxietaxiphixdepthxfeature]
+        '''
+        
+        if not hasattr(self, "use_rnorm_spatial_div"):
+            self.use_rnorm_spatial_div = None
+
+        # RIN with sum per ls
+        if self.use_rnorm_spatial_div is not None:
+           x, x_med = GraphSTAD_Optimizer.rin_transform(x, self.use_rnorm_spatial_div)
+
+        x_dim_len = x.ndim
+
+        # split spatial M and P sides
+       # print("use spatial split ???: ", self.use_spatial_split)
+        #if isinstance(self.use_spatial_split, bool) and self.use_spatial_split:
+        if self.use_spatial_split:
+            x_full_shape = torch.tensor(x.shape[1:])
+           # print("indice use_spatial_split if: ",x_full_shape)
+            x_minus, x_plus = GraphSTAD_Optimizer.minus_plus_rbx_split(x, self.mask_split_config)
+          #  print("minus: ", x_minus.size())
+          #  print("plus: ", x_plus.size())
+            x = torch.cat((x_minus, x_plus), 0)
+        squeeze_unused_dims = tuple(
+            np.arange(-(x_dim_len - self.model.cnn_block.spatial_dim_len - 2), -1).tolist())
+        
+        # print(squeeze_unused_dims)
+        for i, dim in enumerate(squeeze_unused_dims):
+            x = x.squeeze(dim)
+
+        if not self.model.rnn_block.keep_hidden_states or not keep_hidden_states:
+            self.model.rnn_block.e_rnn_hidden = []
+            self.model.rnn_block.d_rnn_hidden = []
+
+        self.model.rnn_block.keep_hidden_states = keep_hidden_states
+        self.model.rnn_block.check_reset_state()
+
+        if self.model.isvariational:
+            encoded, latent_mu, latent_logvar = self.model.encoder(x, **kwargs)
+        else:
+            encoded = self.model.encoder(x, **kwargs)
+
+        # x = self.decoder(encoded)
+
+        if self.model.get_encoded:
+            return encoded
+        else:
+            x = self.model.decoder(encoded)
+
+        for i, dim in enumerate(squeeze_unused_dims):
+            x = x.unsqueeze(dim)
+     
+        # release memory
+        if not self.model.rnn_block.keep_hidden_states:
+            self.model.rnn_block.e_rnn_hidden = []
+            self.model.rnn_block.d_rnn_hidden = []
+
+        # restore spatial M and P sides
+        if self.use_spatial_split:
+            x = GraphSTAD_Optimizer.minus_plus_rbx_split_merge(x, self.mask_split_config, tuple(x_full_shape.tolist()))
+
+        # restore RIN
+        if self.use_rnorm_spatial_div is not None:
+            x = GraphSTAD_Optimizer.rin_inverse_transform(x, x_med)
+
+        if return_with_encoded:
+            return x, encoded
+
+        #if self.isvariational and return_with_encoded:
+        if self.model.isvariational:
+            return x, latent_mu, latent_logvar
+
+        return x
+    
+    def predict(self, X, **kwargs):
+        self.eval()  # set into evaluation mode
+        return ModelInterface().predict(self, X, **kwargs)
+
+
 

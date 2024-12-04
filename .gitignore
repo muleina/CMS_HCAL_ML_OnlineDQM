@@ -1,6 +1,11 @@
 /data/HBHE
 /data/HBHEHFHO
+/data/HB
+/data/HE
+/data/HF
+/data/HO
 /data/ZeroBias
+/data/ZeroBias2024
 /results
 */__pycache__*
 *.pkl
@@ -8,3 +13,5 @@
 *.log.tar.gz
 /data/.DS_Store
 .DS_Store
+*.yaml
+*.yml

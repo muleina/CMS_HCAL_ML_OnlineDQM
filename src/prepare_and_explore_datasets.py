@@ -103,7 +103,7 @@ class HcalDQMProfile():
         
         if self.sys_sel == "he":
             self.segment_region = kwargs.get("segment_region", {"ieta": np.arange(
-                16, 30), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})   
+                16, 30), "iphi": np.arange(1, 73), "depth": np.arange(1, 8)})
             
         elif self.sys_sel == "hb":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
@@ -119,12 +119,8 @@ class HcalDQMProfile():
             
         elif self.sys_sel == "hf":
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
-                31, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 5)})
-
-        elif self.sys_sel == "hbhehfho":
-            self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
-                1, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 9)})
-
+                32, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 5)})
+            
         else:
             self.segment_region = kwargs.get("segment_region",  {"ieta": np.arange(
                 1, 43), "iphi": np.arange(1, 73), "depth": np.arange(1, 9)})
@@ -134,6 +130,8 @@ class HcalDQMProfile():
         TH3Obj_np[:, ieta_idx:-1, :] = TH3Obj_np[:, ieta_idx+1:, :]
         TH3Obj_np[:, :, :-1] = TH3Obj_np[:, :, 1:]
         TH3Obj_np[:, :, -1] = 0
+        # TH3Obj_np[:, 24, :] = 0    
+        # TH3Obj_np[:, 59, :] = 0    
         return TH3Obj_np
 
     def  get_segmented_data(self, TH3Obj_np, **kwargs):
@@ -154,18 +152,18 @@ class HcalDQMProfile():
             TH3Obj_np = np.expand_dims(TH3Obj_np, -1)
             print('TH3Obj_np: ', TH3Obj_np.shape)
         
-        # else:
-        #     pass
-            # segment_region_sel = util.copy.deepcopy(self.segment_region)
-            # ieta_len, iphi_len = TH3Obj_np.shape[1:]
-            # sel_sgement = np.zeros((ieta_len, iphi_len))
+        else:
+            
+            segment_region_sel = util.copy.deepcopy(self.segment_region)
+            ieta_len, iphi_len = TH3Obj_np.shape[1:]
+            sel_sgement = np.zeros((ieta_len, iphi_len))
 
-            # sel_sgement[util.segidx_arrayidx_mapper(-segment_region_sel["ieta"], axis="ieta", istoarray=True).tolist() + 
-            #             util.segidx_arrayidx_mapper(segment_region_sel["ieta"], axis="ieta", istoarray=True).tolist(), 
-            #             util.segidx_arrayidx_mapper(
-            #     segment_region_sel["iphi"], axis="iphi", istoarray=True)[:, np.newaxis]] = 1
-            # mask = ~sel_sgement.astype(bool)
-            # TH3Obj_np[:, mask] = 0
+            sel_sgement[util.segidx_arrayidx_mapper(-segment_region_sel["ieta"], axis="ieta", istoarray=True).tolist() + 
+                        util.segidx_arrayidx_mapper(segment_region_sel["ieta"], axis="ieta", istoarray=True).tolist(), 
+                        util.segidx_arrayidx_mapper(
+                segment_region_sel["iphi"], axis="iphi", istoarray=True)[:, np.newaxis]] = 1
+            mask = ~sel_sgement.astype(bool)
+            TH3Obj_np[:, mask] = 0
         
         print('TH3Obj_np: ', TH3Obj_np.shape)
 
@@ -245,7 +243,8 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
     depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size
 
     for root_id in tqdm(runids):
-        filepath = rf"{root_filedirpath}/Hcal4DQMAnalyzerCut20fC_Run{root_id}/output_1.root"
+        filepath = rf"{root_filedirpath}/Run{root_id}/output_1.root"
+
         TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
 
         hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
@@ -263,6 +262,53 @@ def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel
     
     print("done!")
 
+import glob
+def prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel="hbhe", runids=[], depth_size=8, subdetector_mask=None):
+    print("prepare_npmaster_dataset_from_root...")
+
+    subdetectors = ["he", "hb", "hbhe", "hf", "ho"]
+    assert sys_sel in subdetectors, f"sys_sel name is not found in {subdetectors}."
+
+    depth_size = subdetector_mask.shape[-1] if depth_size is None and subdetector_mask is not None else depth_size
+
+    for root_id in tqdm(runids):
+        all_TH3Obj_np = []
+        all_run_ls_lumi_df = []
+        all_meta_data = []
+
+        file_pattern = os.path.join(root_filedirpath, f"Run{root_id}", "output_*.root")
+        file_paths = glob.glob(file_pattern)
+
+        for filepath in file_paths:
+            TH3Obj_np, run_ls_lumi_df, meta_data = rootfile_loader(filepath, depth_size=depth_size, isrun_setting=True, isplot=False)
+
+            hcaldqmObj = HcalDQMProfile(sys_sel=sys_sel, collision_year=2022, mask=subdetector_mask)
+            if sys_sel not in ["hbhe", None]:
+                TH3Obj_np = hcaldqmObj.get_segmented_data(TH3Obj_np, isemap_th3_adjust=True)
+
+            all_TH3Obj_np.append(TH3Obj_np)
+            all_run_ls_lumi_df.append(run_ls_lumi_df)
+            all_meta_data.append(meta_data)
+    
+        # Concatenate the data from all files
+        concatenated_TH3Obj_np = np.concatenate(all_TH3Obj_np, axis=0)
+        concatenated_run_ls_lumi_df = pd.concat(all_run_ls_lumi_df,axis=0)
+
+        # Merge metadata from all files into a single dictionary
+        concatenated_meta_data = {}
+        for meta in all_meta_data:
+            concatenated_meta_data.update(meta)
+
+        # Save concatenated data to a single output file
+        dst_filedirpath = os.path.join(np_filedirpath, f"{sys_sel}_master_npdataset/Run{root_id}")
+        if not os.path.exists(dst_filedirpath):
+            os.makedirs(dst_filedirpath)
+
+        util.save_npdata(os.path.join(dst_filedirpath, "output__depth.npy"), concatenated_TH3Obj_np)
+        util.save_npdata(os.path.join(dst_filedirpath, "run_ls_lumi_df.npy"), concatenated_run_ls_lumi_df.reset_index(drop=False).to_records(index=False))
+        util.save_json(os.path.join(dst_filedirpath, "meta_data.json"), concatenated_meta_data)
+    
+    print("done!")
 ### Explore Dataset
 def prepare_explore_datastet(np_filedirpath, sys_sel="hbhe", runids=[], ls_range=[1, -1]):
     print("prepare_explore_datastet...")
@@ -276,9 +322,8 @@ def prepare_explore_datastet(np_filedirpath, sys_sel="hbhe", runids=[], ls_range
         run_filedirpath = rf"{np_filedirpath}/{sys_sel}_master_npdataset/Run{root_id}"
         
         meta_data = util.load_json(rf"{run_filedirpath}/meta_data.json")
-
-      #  if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
-       #     continue
+        if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
+            continue
 
         TH3Obj_np = util.load_npdata(rf"{run_filedirpath}/output__depth.npy")
         print(TH3Obj_np.shape)
@@ -373,8 +418,8 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
 
     plot_df = explore_data_summary.loc[(explore_data_summary[value_var]>0)].dropna(axis=0)
 
-    fig = plt.figure(figsize=(10, 4), constrained_layout=True)
-    axs = fig.subplots(1, 2)
+    fig = plt.figure(figsize=(5, 10), constrained_layout=True)
+    axs = fig.subplots(2, 1)
     linewidth=0.1
     alpha=0.8
     size=None
@@ -404,9 +449,8 @@ def dataset_visualization(data_filedirpath, ls_sel=5):
         _ = axs[i].legend()
 
     fig.show()
-
-    fig.savefig(f"{data_filedirpath}/explore_dataset.jpg")
-    plt.close(fig)
+    print("HERE İS THE DATA PATH FOR SAVİNG",data_filedirpath)
+    util.save_figure(rf"{data_filedirpath}/explore_data.png", fig)
 
     print("done!")
 
@@ -445,7 +489,12 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
         print("metadata xaxis 0: ",meta_data["xaxis"]["valued_range"][0])
         print("metadata xaxis 1: ",meta_data["xaxis"]["valued_range"][1])
 
-        if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) or (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
+        
+        if (ls_range[1] > meta_data["xaxis"]["valued_range"][1]):
+            ls_range[1] = meta_data["xaxis"]["valued_range"][1]
+            #continue
+
+        if (ls_range[0] < meta_data["xaxis"]["valued_range"][0]) and (datanametag == "test" ):
             continue
 
         TH3Obj_np = util.load_npdata(rf"{run_filedirpath}/output__depth.npy")
@@ -455,12 +504,16 @@ def prepare_modeling_dataset(np_filedirpath, sys_sel="hbhe", ls_range=[1, 500], 
         TH3Obj_np, run_ls_lumi_df = slice_digimaps_lumisections(TH3Obj_np, ls_range, run_ls_lumi_df=run_ls_lumi_df, run_setting_vars=["NumEvents"])
         
         TH3Obj_np = digi_precleaner(TH3Obj_np, run_ls_lumi_df)
+        # if sys_sel != "hf":
+        #     isnormalize = False
         TH3Obj_np_norm = digi_renormalizer(TH3Obj_np, run_ls_lumi_df["NumEvents"].values.T) if isnormalize else TH3Obj_np
+        
         TH3Obj_np_norm.shape
 
         model_data_list.append(TH3Obj_np_norm)
 
         run_profile_dict[f"Run{root_id}"] = {"ls_range": [run_ls_lumi_df.index[0], run_ls_lumi_df.index[-1]], "data_size": TH3Obj_np_norm.shape}
+
 
     model_data = np.concatenate(tuple(model_data_list), axis=0)
     model_data.shape
@@ -495,27 +548,28 @@ if __name__ == '__main__':
         print(ex)
         subdetector_mask = None
 
-    root_filedirpath = rf"data/ZeroBias"
-    np_filedirpath = rf"{data_path}/HBHEHFHO"
+        root_filedirpath = rf"{data_path}/ZeroBias"
+        np_filedirpath = rf"{data_path}/{subdetector_name_upper}"
 
-    # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
-    #runids = [355456, 356381, 355769, 356523, 357700, 359686, 359694, 359764, 360019]
-    runids = [355456]
+        # runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
+    # runids = [355456, 355769]
+        runids = [355456, 355769, 356077, 356381, 356523, 357700, 359686, 359694, 359764, 360019]
+        #runids=[355456, 355769]
 
     prepare_npmaster_dataset_from_root(root_filedirpath, np_filedirpath, sys_sel=subdetector_name, runids=runids, depth_size=8, subdetector_mask=subdetector_mask)
 
     explore_filedirpath = prepare_explore_datastet(np_filedirpath, sys_sel=subdetector_name, runids=runids, ls_range=[1, -1])
 
-    # visualization
-    dataset_visualization(explore_filedirpath, ls_sel=5)
-    
-    # train_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
-    train_runids = runids
-    train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 300], runids=train_runids, isnormalize=True, datanametag="train")
+        # visualization
+        dataset_visualization(explore_filedirpath, ls_sel=5)
+        
+        # train_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
+        train_runids = runids
+        train_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[1, 400], runids=train_runids, isnormalize=True, datanametag="train")
 
-    # test_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
-    test_runids = runids
-    test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[301, -1], runids=test_runids, isnormalize=True, datanametag="test")
+        # test_runids = [355456, 355680, 356077, 356381, 356615, 357112, 357271, 357329, 357442, 360820, 361240, 361957, 362091, 362696, 362760]
+        test_runids = runids
+        test_dataset_filedirpath = prepare_modeling_dataset(np_filedirpath, sys_sel=subdetector_name, ls_range=[401, -1], runids=test_runids, isnormalize=True, datanametag="test")
 
 
     # visualization

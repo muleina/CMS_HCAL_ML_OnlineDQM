@@ -159,7 +159,10 @@ def subdetector_seg_map_to_seg_mask(subdetector_seg_info_df, ieta_len=84, iphi_l
     # removing top and down iphi as no data after data loading emap adjusting
     hcal_subdetector_seg_mask[:, 0, :] = False
     hcal_subdetector_seg_mask[:, -1, :] = False
-   # hcal_subdetector_seg_mask[-1, :, :] = False
+    hcal_subdetector_seg_mask[24, :, 0] = False
+    hcal_subdetector_seg_mask[59, :, 0] = False
+    hcal_subdetector_seg_mask[13, :, 0] = False
+    hcal_subdetector_seg_mask[70, :, 0] = False
     # remove from mask the zero data segement
     # hcal_subdetector_seg_mask[np.array([14, 49]), :, 0] = False
 
@@ -189,6 +192,8 @@ def save_seg_mask(subdetector_name, filedirpath, hcal_subdetector_seg_mask, isem
     if isemap_adjust:
         # removing top iphi as no data after data in dqm_util lding shifting
         hcal_subdetector_seg_mask[:, -1, :] = False
+        hcal_subdetector_seg_mask[24, :, 0] = False
+        hcal_subdetector_seg_mask[59, :, 0] = False
         # remove from mask the zero data segement
         hcal_subdetector_seg_mask[np.array([14, 49]), :, 0] = False
 
