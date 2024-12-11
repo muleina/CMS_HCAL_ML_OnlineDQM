@@ -179,7 +179,7 @@ Notebook: ad_model_developement notebook
 
 If you employ any part of the code, please kindly cite the following papers:
 ```
-@article{asres2023spatio,
+@article{asres2023graphstad,
   title={Spatio-temporal anomaly detection with graph networks for data quality monitoring of the hadron calorimeter},
   author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Yu, David and Parygin, Pavel and Dittmann, Jay and Karapostoli, Georgia and Seidel, Markus and Venditti, Rosamaria and Lambrecht, Luka and others},
   journal={Sensors},
@@ -190,7 +190,7 @@ If you employ any part of the code, please kindly cite the following papers:
   publisher={MDPI}
 }
 
-@article{asres2024data,
+@article{asres2024graphstadtl,
   title={Data Quality Monitoring through Transfer Learning on Anomaly Detection for the Hadron Calorimeters},
   author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Parygin, Pavel and Yu, David and Dittmann, Jay and Collaboration, The CMS-HCAL},
   journal={arXiv preprint arXiv:2408.16612},
