@@ -192,7 +192,7 @@ If you employ any part of the code, please kindly cite the following papers:
 
 @article{asres2024graphstadtl,
   title={Data Quality Monitoring through Transfer Learning on Anomaly Detection for the Hadron Calorimeters},
-  author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Parygin, Pavel and Yu, David and Dittmann, Jay and Collaboration, The CMS-HCAL},
+  author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Parygin, Pavel and Yu, David and Dittmann, Jay and {The CMS-HCAL Collaboration}},
   journal={arXiv preprint arXiv:2408.16612},
   year={2024}
 }
