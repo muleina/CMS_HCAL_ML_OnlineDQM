@@ -2,7 +2,7 @@
 
  The ONNX model generation includes two steps: 
    
-   1) model modulization (wrapping): converts all necessary pre- and post-processing modules into ONNX-compatible format and integrates them into the AD model.
+   1) Model modulization (wrapping): converts all necessary pre- and post-processing modules into ONNX-compatible format and integrates them into the AD model.
    2) CMSSW ONNX generation: generate the ONNX from the modulized model and inference testing to compare the conversion accuracy.
 
  The generation can be done in two ways:
