@@ -175,7 +175,7 @@ Script (Temporal + GraphSTAD_Optimizer (RIN + DC) AD Model Training):
 
 ## CMSSW PRODUCTION INTEGRATION: 
 
-  Check ![CMSSW PROD](./cmssw_prod/README.md)
+  Check ![CMSSW PROD](https://github.com/muleina/CMS_HCAL_ML_OnlineDQM/tree/main/src/cmssw_prod)
 
 ## BibTeX Citation
 
