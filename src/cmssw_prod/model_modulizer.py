@@ -17,28 +17,14 @@ from torch.utils.data import Dataset
 import numpy as np
 from torchsummaryX import summary
 
-def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_kwargs: dict={}, prediction_setting: dict={}, **kwargs):
+def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, prediction_setting: dict={}, **kwargs):
     print("dqm_ad_detect_processor_online...")    
     
-    if not prediction_setting:
-        aml_temporal_types = ['_window_spatial_scaled']
-        prediction_setting = {
-                            'inference_mode': 'online',
-                            'iststw_overlapped': False,
-                            'use_post_scale': False,
-                            'keep_hidden_states': False,
-                            'aml_temporal_types': aml_temporal_types,
-                            'report_vars': ['target_data', 'pred_err_window_spatial_scaled'] + ['pred_err{}_aml'.format(aml_temporal_type) for aml_temporal_type in aml_temporal_types],
-                            #  'report_vars': ['target_data', 'pred_err_window_spatial_scaled', 'pred_err_window_spatial_scaled_aml'],
-                            # 'anomaly_std_th': 20
-                            }
-
-
     prediction_setting["isstateful"] = prediction_setting['inference_mode'] == "online_stateful"
 
     isplot = kwargs.pop('isplot', False)
 
-    anomaly_std_th = prediction_setting.get('anomaly_std_th', 20)
+    anomaly_std_th = prediction_setting.get('anomaly_std_th', 25)
 
     aml_temporal_types = prediction_setting.get('aml_temporal_types', ['_window_spatial_scaled'])
 
@@ -64,6 +50,9 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
 
     pred_err_spatial_scaled = ad_model_profile["admodel"].pred_err_spatial_scaler.transform(pred_dict_anml["pred_err_spatial"], ignore_mean=True)
     pred_err_window_spatial_scaled = ad_model_profile["admodel"].pred_err_window_spatial_scaler.transform(pred_dict_anml["pred_err_window_spatial"], ignore_mean=True)
+
+    pred_err_spatial_scaled = util.TH3_mask_onnx(pred_err_spatial_scaled.squeeze(-1), mask, 0).unsqueeze(-1)
+    pred_err_window_spatial_scaled = util.TH3_mask_onnx(pred_err_window_spatial_scaled.squeeze(-1), mask, 0).unsqueeze(-1)
 
     pred_dict_anml["pred_err_spatial_scaled"] = pred_err_spatial_scaled
     pred_dict_anml["pred_err_window_spatial_scaled"] = pred_err_window_spatial_scaled
@@ -675,7 +664,7 @@ class PredErrorScaler():
             pred_err_norm[:, self.mask, :] = torch.nan
 
         return pred_err_norm
-    
+
 class ModelInterface():
   
     def __init__(self):
@@ -736,7 +725,6 @@ class ModelInterface():
     
     def predict(self, modelObj, data_np_nd, **kwargs):
 
-        iststw_overlapped = kwargs.pop("iststw_overlapped", False)
         keep_hidden_states = kwargs.pop("keep_hidden_states", False)
         skip_unscaling = kwargs.get("skip_unscaling", False)
         mask = kwargs.get("mask", None) # keep zero, hide 1
@@ -852,12 +840,9 @@ class ModelInterface():
         print("mask: ", mask.shape, mask.sum(), type(mask), mask.dtype)
         print(target_data.shape, pred_data.shape)
           
-        target_data = target_data.squeeze(-1)
-        pred_data = pred_data.squeeze(-1)
-        target_data = util.TH3_mask_onnx(target_data, mask, 0)
-        pred_data = util.TH3_mask_onnx(pred_data, mask, 0)
-        target_data = target_data.unsqueeze(-1)
-        pred_data = pred_data.unsqueeze(-1)
+
+        target_data = util.TH3_mask_onnx(target_data.squeeze(-1), mask, 0).unsqueeze(-1)
+        pred_data = util.TH3_mask_onnx(pred_data.squeeze(-1), mask, 0).unsqueeze(-1)
 
         pred_err_spatial = (pred_data - target_data).abs()
         
@@ -908,6 +893,7 @@ class ModelInterface():
         else:
             return modelObj.feature_dim      
 
+
 class ModelProdNN(torch.nn.Module):
 
     def __init__(self, model_type: str, model_profile: dict, predict_processor: object, data_kwargs: dict, model_setting: dict):
@@ -920,7 +906,7 @@ class ModelProdNN(torch.nn.Module):
 
     def data_pipeline(self, data_dict: dict, **kwargs):
         dataObj = None
-        isonnx = kwargs.get("isonnx", False)
+        # isonnx = kwargs.get("isonnx", False)
         
         if self.model_type == "DQM_AD_ONLINE":
             print("data_kwargs: ", self.data_kwargs.keys())
@@ -948,8 +934,6 @@ class ModelProdNN(torch.nn.Module):
                     'keep_hidden_states': False,
                     'aml_temporal_types': aml_temporal_types,
                     'report_vars': ['target_data', 'pred_data'] + ['pred_err{}_aml'.format(aml_temporal_type) for aml_temporal_type in aml_temporal_types],
-                    #  'report_vars': ['target_data', 'pred_err_window_spatial_scaled', 'pred_err_window_spatial_scaled_aml'],
-                    # 'anomaly_std_th': 20
                     }
         prediction_setting.update(prediction_setting_static)
         if prediction_setting.get("e_rnn_hidden__layer_0_state_0", None) is not None:
