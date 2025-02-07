@@ -647,85 +647,35 @@ class TorchMaxScaler():
         return X*self.scale_
 
 class PredErrorScaler():
-    def __init__(self, err_train=None, mean_err_train=None, std_err_train=None, **kwargs):
+    def __init__(self,  mean_err_train=None, std_err_train=None, **kwargs):
         self.reshape_dim = kwargs.get("reshape_dim", None)
-        self.islog = kwargs.get("islog", False)
-        self.isfoldednorm = kwargs.get("isfoldednorm", False)
-        if self.islog:
-            err_train_ = copy.deepcopy(err_train).detach().numpy()
-            err_train_[err_train_==0] = np.nan
-            err_train_ = np.log(err_train_)
-            self.mean_err_train = torch.tensor(np.nanmean(err_train_, axis=0))
-            self.std_err_train = torch.tensor(np.nanstd(err_train_, axis=0))
-        elif self.isfoldednorm:
-            self.mean_err_train = 0
-            self.std_err_train = (std_err_train**2 + mean_err_train**2)**0.5 # wrong
-            # print(std_err_train.shape, self.std_err_train.shape)
-            self.std_err_train[self.std_err_train==0] = 1 # no std scaling iff std is zero
-        else:
-            self.mean_err_train = mean_err_train
-            self.std_err_train = std_err_train
-            # self.std_err_train[self.std_err_train==0] = 1 # no std scaling iff std is zero, for zero std, the scaled error will be smaller/higher, as it is not being scaled by the std
-        
-        self.std_err_train  = self.std_err_train.type(torch.float64)
+        self.mask = kwargs.get("mask", None)
+        self.mean_err_train = mean_err_train
+        self.std_err_train = std_err_train
+        self.std_err_train[self.std_err_train==0] = torch.mean(self.std_err_train) # avg std scaling iff std is zero
 
         if self.reshape_dim is not None:
             self.mean_err_train = self.mean_err_train.reshape(self.reshape_dim) if not isinstance(self.mean_err_train, int) else self.mean_err_train
             self.std_err_train = self.std_err_train.reshape(self.reshape_dim) if self.std_err_train is not None else self.std_err_train
-            
-            print("adjusting train std error for zero stds...: ", self.std_err_train.shape)
-            # 1xietaxiphixdepthx1
-            # to replace zero std with mean std along the iphi axis
-            norm_axis = 2 # along iphi
-
-            # mask_nonzero = self.std_err_train != 0
-            # mask_nonzero_sum = mask_nonzero.nansum(dim=norm_axis, keepdim=True)
-            # mask_nonzero_sum[mask_nonzero_sum==0] = 1
-            # std_err_train_med = self.std_err_train.nansum(dim=norm_axis, keepdim=True).div(mask_nonzero_sum)
-            # isoutlier = self.std_err_train == 0
-            # self.std_err_train[isoutlier] = (isoutlier*std_err_train_med)[isoutlier]
-
-            nonzero_std = self.std_err_train.detach().clone()
-            isoutlier = ~(self.std_err_train > 0)
-            nonzero_std[isoutlier] = torch.nan
-            std_err_train_med = torch.nanquantile(
-                nonzero_std, 0.10, dim=norm_axis, keepdim=True)
-            self.std_err_train[isoutlier] = (isoutlier*std_err_train_med)[isoutlier]
-        else:
-            self.std_err_train[self.std_err_train==0] = 1 # no std scaling iff std is zero, for zero std, the scaled error will be smaller/higher, as it is not being scaled by the std
-    
-
-    def log_transform(self, pred_err):
-        pred_err_ = copy.deepcopy(pred_err)
-        pred_err_[pred_err_==0] = np.nan
-        return torch.log(pred_err_)
-    
-    def transform(self, pred_err: torch.Tensor, isabs:torch.BoolTensor=False, ispositive:torch.BoolTensor=False, ignore_mean:torch.BoolTensor=False):
-        if self.islog:
-            pred_err = self.log_transform(pred_err)
-        if ignore_mean:
-             pred_err = pred_err
-        else:
-            pred_err = pred_err - self.mean_err_train
-            
-        if ispositive:
-            pred_err[pred_err<0] = 0
-
-        pred_err = pred_err.type(torch.float64)
-               
-        if isabs:
-            # if pred_err is non-abs, it is guassian  
-            # return torch.divide(pred_err.abs(), self.std_err_train)
-            return torch.divide(torch.abs(pred_err), self.std_err_train).type(torch.float32)
-        else:
-            # if pred_err is abs, it is no longer guassian        
-            
-            return torch.divide(pred_err, self.std_err_train).type(torch.float32)
         
-    def inverse_transform(self, pred_err_scaled: torch.Tensor):
-        # sign  have affected pred_err - self.mean_err_train
-        return pred_err_scaled*self.std_err_train +  self.mean_err_train
+        if self.mask is not None:
+            self.mask =  torch.from_numpy(self.mask).type(torch.bool)
 
+    def transform(self, pred_err: torch.Tensor, ignore_mean=False):
+        pred_err_norm = pred_err
+
+        if self.mean_err_train is not None:
+            if not ignore_mean:
+                pred_err = pred_err - self.mean_err_train
+
+        if self.std_err_train is not None:
+            pred_err_norm = torch.divide(pred_err.abs(), self.std_err_train)
+
+        if self.mask is not None:
+            pred_err_norm[:, self.mask, :] = torch.nan
+
+        return pred_err_norm
+    
 class ModelInterface():
   
     def __init__(self):
