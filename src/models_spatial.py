@@ -37,6 +37,7 @@ import utilities as util
 from model_datasets import *
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# device = torch.device("cpu")
 
 class ModelInterface():
     
@@ -131,6 +132,8 @@ class ModelInterface():
         keep_hidden_states = kwargs.pop("keep_hidden_states", False)
         mask = kwargs.get("mask", None) # keep zero, hide 1
 
+        modelObj = modelObj.to(device)
+
         if mask is None:
             mask = modelObj.train_data_config.get("mask", None)
             if mask is None:
@@ -146,8 +149,8 @@ class ModelInterface():
 
         input_data, target_data = data.get_tensor()
         
-        input_data = input_data.to(device)
-        target_data = target_data.to(device)
+        input_data = input_data.to(modelObj.device)
+        target_data = target_data.to(modelObj.device)
 
         print(input_data.shape, target_data.shape)
         
@@ -166,7 +169,7 @@ class ModelInterface():
             else:
                 pred_datas.append(pred)
 
-        pred_data = torch.cat(pred_datas, dim=0).to(device)
+        pred_data = torch.cat(pred_datas, dim=0).to(modelObj.device)
 
         print("done!")
         print("input_data.shape: ", input_data.shape)
@@ -345,8 +348,8 @@ class ModelInterface():
         if not isinstance(targets_name, list): targets_name=[targets_name]
         input_data, target_data = data.get_tensor()
 
-        input_data = input_data.to(device=device)
-        target_data = target_data.to(device=device)
+        input_data = input_data.to(modelObj.device)
+        target_data = target_data.to(modelObj.device)
         
         with torch.no_grad():
             # to allow big data memory when iststw_overlapped is true as large number of slices are generated
@@ -583,7 +586,11 @@ class AEModelTemplate():
         self.interp_sample_idx = [-1]
         
         # self.reset_random_init()
-        
+    
+    @property
+    def device(self):
+        return next(self.parameters()).device
+    
     def reset_random_init(self):
         print("reseting random with seed: ", self.random_seed)
         util.set_reproducible(self.random_seed)
@@ -631,13 +638,13 @@ class AEModelTemplate():
     def init_hidden(self, hidden_size, num_directions, batch_dim, layer):
         if isinstance(layer, nn.GRU):
             h0 = Variable(torch.zeros(layer.num_layers*num_directions,
-                                      batch_dim, hidden_size)).to(device=device)
+                                      batch_dim, hidden_size)).to(self.device)
             return h0
         elif isinstance(layer, nn.LSTM):
             h0 = Variable(torch.zeros(layer.num_layers*num_directions,
-                                      batch_dim, hidden_size)).to(device=device)
+                                      batch_dim, hidden_size)).to(self.device)
             c0 = Variable(torch.zeros(layer.num_layers*num_directions,
-                                      batch_dim, hidden_size)).to(device=device)
+                                      batch_dim, hidden_size)).to(self.device)
             return h0, c0
 
     def weight_init(self, layer):
@@ -1023,7 +1030,7 @@ class GNN_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.node_max_node_id = node_edge_index.max()
         self.node_edge_index = dgl.graph(
             tuple(node_edge_index), idtype=torch.int32)  # for dgl
-        self.node_edge_index = self.node_edge_index.to(device=device)
+        self.node_edge_index = self.node_edge_index.to(self.device)
 
         # GN
         self.node_feature_dim = feature_dim
@@ -1277,6 +1284,22 @@ class RNNAE_MultiDim_SPATIAL_Block(nn.Module, AEModelTemplate):
         self.e_rnn = SequentialCustom(get_named_layers(self.e_rnn, tag="e"))
         self.d_rnn = SequentialCustom(get_named_layers(self.d_rnn, tag="d"))
 
+    
+    def get_ae_rnn_states_starter(self, batch_dim=1):
+        """
+        To be called and serve as init input of states during onnx export
+        batch_dim=2 as the histogram is splited in tow: hem and hep and make the model to have twice the batch
+        """
+        e_rnn_hidden = []
+        for i, layer in enumerate(self.e_rnn):
+            e_rnn_hidden.append(self.init_hidden(layer.hidden_size, int(layer.bidirectional)+1, batch_dim, layer))
+
+        d_rnn_hidden = []
+        for i, layer in enumerate(self.d_rnn):
+            d_rnn_hidden.append(self.init_hidden(layer.hidden_size, int(layer.bidirectional)+1, batch_dim, layer))
+        
+        return e_rnn_hidden, d_rnn_hidden
+    
     def encoder(self, x, x_exo=None, **kwargs):
        
         self.conv_last_shape = x.shape
@@ -1343,7 +1366,7 @@ class CNNFNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
                 dim_in=self.latent_dim, dim_out=latent_dim, variational_beta=kwargs.get("variational_beta", 0.01))
         
     def encoder(self, x, **kwargs):    
-        x = x.to(device=device)
+        x = x.to(self.device)
 
         # CNN
         self.e_pool_idx = []
@@ -1470,7 +1493,7 @@ class CNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
         x: [batchxtxietaxiphixdepthxfeature]
         y: [batchx1xlatent]
         '''
-        x = x.to(device=device)
+        x = x.to(self.device)
 
         # CNN
         self.e_pool_idx = []
@@ -1612,7 +1635,7 @@ class CNNGNNRNNAE_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
         x: [batchxtxietaxiphixdepthxfeature]
         y: [batchx1xlatent]
         '''
-        x = x.to(device=device)
+        x = x.to(self.device)
 
         x_org = x.detach().clone()
 
@@ -1750,7 +1773,7 @@ class GraphSTAD_Optimizer():
         x_minus = x[:x.shape[0]//2]
         x_plus = x[x.shape[0]//2:]
         
-        x_merge = torch.zeros((x.shape[0]//2, ) + merge_shape).to(device)
+        x_merge = torch.zeros((x.shape[0]//2, ) + merge_shape)
 
         x_minus = torch.flip(x_minus, [2])
         # print(x_minus.shape, x_plus.shape)
@@ -1836,7 +1859,7 @@ class GraphSTAD_RIN_DC_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
         # self.loss_scale = self.model.loss_scale
         # self.pred_loss = self.model.pred_loss
 
-    def forward(self, x, keep_hidden_states=False, return_with_encoded=False, **kwargs):
+    def forward(self, x, *args, keep_hidden_states=False, return_with_encoded=False, isstateful=False, **kwargs):
         '''
         x: [batchxtxietaxiphixdepthxfeature]
         y: [batchxtxietaxiphixdepthxfeature]
@@ -1855,7 +1878,8 @@ class GraphSTAD_RIN_DC_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
         if self.use_spatial_split:
             x_full_shape = torch.tensor(x.shape[1:])
             x_minus, x_plus = GraphSTAD_Optimizer.minus_plus_rbx_split(x, self.mask_split_config)
-            x = torch.cat((x_minus, x_plus), 0)
+            print("use_spatial_split: ", x_full_shape, x.shape, x_minus.shape, x_minus.shape)
+            x = torch.cat((x_minus, x_plus), 0).to(self.device)
 
         squeeze_unused_dims = tuple(
             np.arange(-(x_dim_len - self.model.cnn_block.spatial_dim_len - 2), -1).tolist())
@@ -1864,11 +1888,17 @@ class GraphSTAD_RIN_DC_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
         for i, dim in enumerate(squeeze_unused_dims):
             x = x.squeeze(dim)
 
-        if not self.model.rnn_block.keep_hidden_states or not keep_hidden_states:
-            self.model.rnn_block.e_rnn_hidden = []
-            self.model.rnn_block.d_rnn_hidden = []
+        if not isstateful:
+            if not self.model.rnn_block.keep_hidden_states or not keep_hidden_states:
+                self.model.rnn_block.e_rnn_hidden = []
+                self.model.rnn_block.d_rnn_hidden = []
 
-        self.model.rnn_block.keep_hidden_states = keep_hidden_states
+            self.model.rnn_block.keep_hidden_states = keep_hidden_states
+        else:
+            self.model.rnn_block.keep_hidden_states = True
+            self.model.rnn_block.e_rnn_hidden = args[0]
+            self.model.rnn_block.d_rnn_hidden = args[1]
+
         self.model.rnn_block.check_reset_state()
 
         if self.model.isvariational:
@@ -1885,28 +1915,42 @@ class GraphSTAD_RIN_DC_MultiDim_SPATIAL(nn.Module, AEModelTemplate):
 
         for i, dim in enumerate(squeeze_unused_dims):
             x = x.unsqueeze(dim)
-     
-        # release memory
-        if not self.model.rnn_block.keep_hidden_states:
-            self.model.rnn_block.e_rnn_hidden = []
-            self.model.rnn_block.d_rnn_hidden = []
 
         # restore spatial M and P sides
         if self.use_spatial_split:
-            x = GraphSTAD_Optimizer.minus_plus_rbx_split_merge(x, self.mask_split_config, tuple(x_full_shape.tolist()))
+            x = GraphSTAD_Optimizer.minus_plus_rbx_split_merge(x, self.mask_split_config, tuple(x_full_shape.tolist())).to(self.device)
 
         # restore RIN
         if self.use_rnorm_spatial_div is not None:
-            x = GraphSTAD_Optimizer.rin_inverse_transform(x, x_med)
+            x = GraphSTAD_Optimizer.rin_inverse_transform(x, x_med).to(self.device)
 
-        if return_with_encoded:
-            return x, encoded
+        if not isstateful:
+            # release memory
+            if not self.model.rnn_block.keep_hidden_states:
+                self.model.rnn_block.e_rnn_hidden = []
+                self.model.rnn_block.d_rnn_hidden = []
 
-        #if self.isvariational and return_with_encoded:
-        if self.model.isvariational:
-            return x, latent_mu, latent_logvar
+            if return_with_encoded:
+                return x, encoded
 
-        return x
+            #if self.isvariational and return_with_encoded:
+            if self.model.isvariational:
+                return x, latent_mu, latent_logvar
+
+            return x
+        
+        else:
+            e_rnn_hidden, d_rnn_hidden = self.model.rnn_block.e_rnn_hidden[:], self.model.rnn_block.d_rnn_hidden[:]
+            self.model.rnn_block.e_rnn_hidden = []
+            self.model.rnn_block.d_rnn_hidden = []
+             
+            if return_with_encoded:
+                return x, encoded, e_rnn_hidden, d_rnn_hidden
+
+            if self.isvariational:
+                return x, latent_mu, latent_logvar, e_rnn_hidden, d_rnn_hidden
+     
+            return x, e_rnn_hidden, d_rnn_hidden
     
     def predict(self, X, **kwargs):
         self.eval()  # set into evaluation mode
