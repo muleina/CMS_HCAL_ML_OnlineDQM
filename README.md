@@ -155,10 +155,8 @@ Script (Temporal + GraphSTAD_Optimizer (RIN + DC) AD Model Training):
     python model_trainer.py -ma CNNRNNAE_MultiDim_SPATIAL -ds HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc/HEHB -km "{\"use_graphstad_optimizer\":\"true\", \"subdetector_name\":\"he\", \"use_spatial_split\":\"true\"}" -dp "C:\Users\mulugetawa\OneDrive - Universitetet i Agder\CERN\InductionProject\CMS_HCAL_ML_OnlineDQM\data" -td HCAL_ONLINE_DQM__ZeroBias__2022__cut20fc_HEHB_he_train_dataset_ts
 
 
-
-Notebook: ad_model_developement notebook
+# Notebook: ad_model_developement notebook
 ![ad_model_developement notebook](./examples/ad_model_developement.ipynb)
-
 
 ## Sample AD Results
 
@@ -174,6 +172,10 @@ Notebook: ad_model_developement notebook
 ### HCAL Endcap: spatial map of the anomaly scores
 ![HCAL Endcap: spatial map of the anomaly scores](./results/he_digi_spatial_map_with_channel_anomaly_synthetic_score.png)
 
+
+## CMSSW PRODUCTION INTEGRATION: 
+
+  Check ![CMSSW PROD](https://github.com/muleina/CMS_HCAL_ML_OnlineDQM/tree/main/src/cmssw_prod)
 
 ## BibTeX Citation
 
