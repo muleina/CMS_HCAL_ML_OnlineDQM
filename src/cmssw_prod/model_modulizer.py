@@ -54,7 +54,7 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
     memorysize = ad_model_profile["admodel"].train_data_config["memorysize"]
 
     anomaly_std_th = prediction_setting.get('anomaly_std_th', 20)
-    # ['_spatial_scaled', '_window_spatial_scaled']
+
     aml_temporal_types = prediction_setting.get('aml_temporal_types', ['_window_spatial_scaled'])
 
     report_vars = prediction_setting.get(
@@ -63,13 +63,11 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
     mask = dqmObj.get_attr("mask")
     print("mask", type(mask), mask.sum())
     mask = torch.BoolTensor(mask)
-    # return {'target_data': dqmObj.get_digi_map(norm=True)}
 
     print("prediction...")
    
     ts = time.time()
 
-    # return {'target_data': dqmObj.get_digi_map(norm=True)}
     print(ad_model_profile["admodel"].train_data_config["input_scaler"])
     input_data = dqmObj.get_digi_map(norm=True)
     print(input_data.shape, input_data.dtype, type(input_data))
@@ -230,7 +228,7 @@ def get_model_ts_data_spatial_onnx(data_np_nd, **kwargs):
     data_np_nd: 5D [lsxietaxiphixdepthxfeature]
     output: data_np_nd: 6D [slicesxtsxietaxiphixdepthxfeature]
 
-    datatype="ts", timewindow_size=5, horizonsize=None, istoslice=True, istrain=False, modeltype="ae"
+    datatype="ts", timewindow_size=5, istoslice=True, istrain=False, modeltype="ae"
     """
     
     datatype = kwargs.get("datatype", "ts")
@@ -310,7 +308,7 @@ def get_model_ts_data_spatial_onnx(data_np_nd, **kwargs):
         else:
             print("reconstructing time series from slices...")
             '''
-            timewindow_size is history window in rec ae or horizonsize for target in forecasting
+            timewindow_size is history window in rec ae 
             '''
             sliced_data = data_np_nd
 
@@ -793,89 +791,12 @@ class PredErrorScaler():
         # sign  have affected pred_err - self.mean_err_train
         return pred_err_scaled*self.std_err_train +  self.mean_err_train
 
-class MahalanobisDistance():
-    def __init__(self, k=3):
-        self.k = k
-
-    def fit(self, x):
-        def cov_matrix(data, verbose=False):
-            # covariance_matrix = np.cov(data, rowvar=False) # not support nan or missing value due to masking
-            # support  nan or missing value due to he_segement masking
-            covariance_matrix = np.ma.cov(data, rowvar=False)
-            # np.ma.cov estimates the covariance matrix. Except for the handling of missing data this function does the same as np.cov.
-            if is_pos_def(covariance_matrix):
-                inv_covariance_matrix = np.linalg.inv(covariance_matrix)
-                if is_pos_def(inv_covariance_matrix):
-                    return covariance_matrix, inv_covariance_matrix
-                else:
-                    print(
-                        "Error: Inverse of Covariance Matrix is not positive definite!")
-            else:
-                print("Error: Covariance Matrix is not positive definite!")
-
-        def is_pos_def(A):
-            if np.allclose(A, A.T):
-                try:
-                    np.linalg.cholesky(A)
-                    return True
-                except np.linalg.LinAlgError:
-                    return False
-            else:
-                return False
-
-        cov_matrix, inv_cov_matrix = cov_matrix(x)
-        cov_matrix
-        self.inv_cov_matrix = inv_cov_matrix
-
-        mean_distr = x.mean(axis=0)
-        self.mean_distr = mean_distr
-        # print(cov_matrix)
-        print(mean_distr.shape, mean_distr)
-        dist_train = self.mahalanobis_dist(x, verbose=False)
-
-        self.dist_mean_distance = np.nanmean(dist_train)
-        self.set_outlier_threshold(k=self.k)
-
-    def mahalanobis_dist(self, x, verbose=False):
-        inv_covariance_matrix = self.inv_cov_matrix
-        vars_mean = self.mean_distr
-        diff = x - vars_mean
-        md = []
-        # print(diff)
-        for i in range(len(diff)):
-            md.append(np.sqrt(diff[i].dot(inv_covariance_matrix).dot(diff[i])))
-        return md
-
-    def outlier_score(self, x):
-        md_scores = self.mahalanobis_dist(x, verbose=False)
-        return md_scores
-
-    def detect_outliers(self, x, verbose=False):
-        # x = np.copy(x_test)
-        md_scores = self.mahalanobis_dist(x, verbose=False)
-        md_outlier_labels = md_scores >= self.threshold
-        md_df = pd.DataFrame(np.array([md_scores, md_outlier_labels]).T, columns=[
-                             "AGG_MD_SCORE", "AGG_MD_OUTLIER_LABEL"])
-        md_df["MD_THRESHOLD"] = self.threshold
-        return md_df
-        # outliers = []
-        # for i in range(len(md_score)):
-        #     if md_score[i] >= self.threshold:
-        #         outliers.append(i)  # index of the outlier
-        # return np.array(outliers)
-
-    def set_outlier_threshold(self, k=3, verbose=False):
-        # k = 3. if extreme else 2.
-        self.k = k
-        self.threshold = self.dist_mean_distance * self.k
-        print('calculated threshold value : ' + str(self.threshold))
-
 class ModelInterface():
   
     def __init__(self):
         pass
 
-    def convert_to_unsliced(self, modelObj, X, iststw_overlapped=False, istrain=False, pre_inv_scale=False, horizonsize=None):
+    def convert_to_unsliced(self, modelObj, X, iststw_overlapped=False, istrain=False, pre_inv_scale=False):
         '''
         return unsliced version, numpy multidim 5D: [lsxietaxiphixdepthxfeature]
         '''
@@ -883,10 +804,7 @@ class ModelInterface():
         unsliced = get_model_ts_data_spatial_onnx(X,
                                                       datatype=modelObj.train_data_config["datatype"],
                                                       memorysize=modelObj.train_data_config["memorysize"],
-                                                    #   horizonsize=horizonsize if horizonsize is not None else modelObj.train_data_config[
-                                                    #       "horizonsize"],
-                                                      #   datatype="ts",
-                                                      iststw_overlapped=iststw_overlapped, istoslice=False, istrain=istrain)[0]
+                                                      istoslice=False, istrain=istrain)[0]
         print(unsliced.sum())
         return unsliced
 
@@ -898,7 +816,7 @@ class ModelInterface():
         #data_np_nd = data_np_nd - 1e-5
         return data_np_nd
 
-    def prepare_inputdata(self, modelObj, data, iststw_overlapped=False, **kwargs):
+    def prepare_inputdata(self, modelObj, data, **kwargs):
         if not isinstance(data, TorchDatasetTemplate):
             if hasattr(modelObj, "train_data_config"):
 
@@ -908,14 +826,11 @@ class ModelInterface():
                                                "isdata_scaled", "is_tssliced"] if k in data_setting.keys()]
             else:
                 # compatibility to old models
-                if not hasattr(modelObj, "horizonsize"):
-                    modelObj.horizonsize = None
 
                 data_setting = {
                     "datatype": modelObj.datatype,
                     "input_scaler": modelObj.input_scaler,
                     "memorysize": modelObj.memorysize,
-                    "horizonsize": modelObj.horizonsize,
                     "data_vars": modelObj.columns,
                     "features": modelObj.columns,
                     "features_ts": modelObj.columns,
@@ -929,75 +844,17 @@ class ModelInterface():
                 modelObj.train_data_config = data_setting.copy()
 
             data = TorchDatasetTemplate(data, istrain=False,
-                                   iststw_overlapped=iststw_overlapped,
                                    # istoslice=True,
                                    **data_setting)
 
         return data
     
-    def direct_predict(self, modelObj, input_data_org, **kwargs):
-        print("model prediction...")
-        
-        pred_data = []
-        input_data_enc = []
-        input_data = input_data_org.clone()
-#         isnan_idx = input_data.isnan()
-        input_data[input_data.isnan()] = 0 # very important 
-        modelObj.eval()
-        torch.cuda.empty_cache()
-        proc_t = []
-        with torch.no_grad():
-            # [slice, window_ts, targets_name]
-            for i in range(len(input_data)):
-                # print(modelObj.__class__)
-                ts = time.time()
-                pred = modelObj(
-                    input_data[i:i+1], **kwargs)
-                proc_t.append(time.time()-ts)
-                if isinstance(pred, tuple):
-                    if len(pred) > 1:
-                        pred_data.append(pred[0])
-                        input_data_enc.append(pred[1])
-                    else:
-                        pred_data.append(pred[0])
-                else:
-                    pred_data.append(pred)
-        if len(pred_data):
-            pred_data = torch.cat(pred_data, dim=0)
-        
-        proc_t = np.array(proc_t)
-        print("data_size={data_size}, inference time (sec): mean={mean}, median={median}, std={std}, min={lower}, max={upper}".format(data_size=pred_data.shape, mean=np.mean(proc_t), median=np.median(proc_t), std=np.std(proc_t), lower=np.min(proc_t), upper=np.max(proc_t)))
-        
-        torch.cuda.empty_cache()
-        if len(input_data_enc):
-            input_data_enc = torch.cat(input_data_enc, dim=0)
-            return pred_data, input_data_enc
-        else:
-            return pred_data, 
-
-    def predict_onnx(modelObj, input_data:torch.Tensor, keep_hidden_states:bool, return_with_encoded:bool):
-        pred_data = []
-        for i in range(len(input_data)):
-            pred = modelObj(input_data[i:i+1], keep_hidden_states=keep_hidden_states, return_with_encoded=return_with_encoded)
-            if isinstance(pred, tuple):
-                if len(pred) > 1:
-                    pred_data.append(pred[0])
-                    # input_data_enc.append(pred[1])
-                else:
-                    pred_data.append(pred[0])
-            else:
-                pred_data.append(pred)
-
-        pred_data = torch.cat(pred_data, dim=0)
-
-        return pred_data
 
     def predict(self, modelObj, data_np_nd, **kwargs):
 
         iststw_overlapped = kwargs.pop("iststw_overlapped", False)
         keep_hidden_states = kwargs.pop("keep_hidden_states", False)
         skip_unscaling = kwargs.get("skip_unscaling", False)
-        # use_post_scale = kwargs.get("use_post_scale", False)
         mask = kwargs.get("mask", None) # keep zero, hide 1
         isstateful = kwargs.get("isstateful", False) # isstateful for single t-step with states input and output, false: states are kept in the model object
 
@@ -1009,105 +866,18 @@ class ModelInterface():
         data_np_nd = data_np_nd.squeeze(-1)
         data_np_nd = util.TH3_mask_onnx(data_np_nd, mask, 0)
         data_np_nd = data_np_nd.unsqueeze(-1)
-
-        
-        # n_depth = data_np_nd.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
-
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(data_np_nd[..., d, 0], axis=0).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=True,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("data_np_nd: Depth__{}".format(d+1))
-        # util.save_figure("data_np_nd_sample", fig)
-        # # fig.show()
-
-        # return {
-        #     # "input_data": input_data, "target_data": target_data, 
-        #             "pred_data": data_np_nd,
-        #             # "input_data_enc": input_data_enc, 
-        #             "pred_err_spatial": data_np_nd,
-        #             "pred_err_window_spatial": data_np_nd,
-        #             # "e_rnn_hidden": [pred_data], 
-        #             # "d_rnn_hidden": [pred_data]
-        #         }  
     
         data = self.prepare_inputdata(
-            modelObj, data_np_nd, iststw_overlapped, **kwargs)
+            modelObj, data_np_nd, **kwargs)
 
-        # if not isinstance(data_df, pd.DataFrame):
-        #     data_df = data_df.get_df()
-
-        iststw_overlapped = data.iststw_overlapped
-        # memorysize = data.memorysize
-        # horizonsize = data.horizonsize
-        horizonsize = 0
-        # targets_name = data.data_variables# commet this later
-
-        # istrain = data.istrain
-        # input_data = data.get_tensor()
-    
         features_name = data.get_attr("features")
         targets_name = data.get_attr("targets")
-        features_idx = data.get_attr("features_idx")
-        targets_idx = data.get_attr("targets_idx")
 
         print(features_name, targets_name)
 
         input_data, target_data = data.get_tensor()
         print(input_data.shape, target_data.shape)
         input_data_sliced_timewindow = input_data.shape[1]
-        
-        # n_depth = target_data.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
-
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(target_data[..., d, 0], axis=(0, 1)).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=False,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("target_data: Depth__{}".format(d+1))
-        # util.save_figure("target_data_sliced_sample", fig)
-
-        # input_data, target_data = torch.tensor(input_data), torch.tensor(target_data)
-        # input_data, target_data = input_data.to(torch.float64), target_data.to(torch.float64)
-        
-        # target_data = 2*target_data
-
-        # print('input_data: {}, target_data: {}'.format(input_data.shape, target_data.shape))
-        # fig = util.plot_grid_hist3d(target_data[10:15,-1,...].squeeze(-1).detach().numpy().transpose(0, 1, 3, 2), axis_labels=["ieta", "depth", "iphi"],
-        #         figsize=(8, 8),
-        #          mask=mask.transpose(0, 2, 1),
-        #          ncol=5, return_fig=True
-        #        )
-        # isnan_idx = input_data.isnan()
-        # input_data[isnan_idx] = 0  # very important
-
         
         print("model prediction...")
         
@@ -1128,11 +898,11 @@ class ModelInterface():
             e_rnn_hidden, d_rnn_hidden = None, None
         else:
             pred_datas = []
-            # with torch.no_grad():
+    
             e_rnn_hidden = kwargs.pop("e_rnn_hidden", [])
             d_rnn_hidden = kwargs.pop("d_rnn_hidden", [])
             print("keep_hidden_states" in kwargs)
-            # print(kwargs["keep_hidden_states"])
+    
             for i in range(len(input_data)):
                 pred = modelObj.forward(input_data[i:i+1], 
                                 e_rnn_hidden, d_rnn_hidden, 
@@ -1152,103 +922,14 @@ class ModelInterface():
 
             print("input_data.shape: ", input_data.shape)
 
-            # return {
-            # # "input_data": input_data, "target_data": target_data, 
-            #         "pred_data": pred_data,
-            #         # "input_data_enc": input_data_enc, 
-            #         "pred_err_spatial": pred_data,
-            #         "pred_err_window_spatial": pred_data,
-            #         "e_rnn_hidden": e_rnn_hidden, 
-            #         "d_rnn_hidden": d_rnn_hidden
-            #     }  
-
-            # e_rnn_hidden_, d_rnn_hidden_ = [], []
-            # # serialize
-            # for x_layer in e_rnn_hidden:
-            #     for x in x_layer:
-            #         e_rnn_hidden_.append(x.detach().numpy().tolist())
-            # # e_rnn_hidden = tuple(e_rnn_hidden_)
-            # e_rnn_hidden = e_rnn_hidden_
-
-            # for x_layer in d_rnn_hidden:
-            #     for x in x_layer:
-            #         d_rnn_hidden_.append(x.detach().numpy().tolist())
-            # # d_rnn_hidden = tuple(d_rnn_hidden_)
-            # d_rnn_hidden = d_rnn_hidden_
-            # print(len(e_rnn_hidden), len(d_rnn_hidden))
-
-
-        # if len(input_data_enc):
-        #     input_data_enc = torch.cat(input_data_enc, dim=0)
-        # '''
-    
-        # # # for single batch
-        # onnx-works
-        # assert input_data.shape[0] == 1, "only a single batch is accepted. e.g. [b=1 X t X...]"
-        # pred = modelObj(input_data, keep_hidden_states=keep_hidden_states, return_with_encoded=True, **kwargs)
-        # if isinstance(pred, tuple):
-        #     if len(pred) > 1:
-        #         pred_data = pred[0]
-        #         # input_data_enc.append(pred[1])
-        #     else:
-        #         pred_data = pred[0]
-        # else:
-        #     pred_data = pred
-        
-        # 
-        # pred_data = predict_onnx(modelObj, input_data,keep_hidden_states, return_with_encoded)
-        # pred_data = modelObj.predict_onnx(input_data, keep_hidden_states=keep_hidden_states, return_with_encoded=True)
-
         print("done!")
         print("input_data.shape: ", input_data.shape)
         
-
-        # return {
-        #          # "input_data": input_data, 
-        #             "target_data": target_data, 
-        #             "pred_data": pred_data,
-        #             # "input_data_enc": input_data_enc, 
-        #             "pred_err_spatial": pred_data,
-        #             "pred_err_window_spatial": pred_data
-        #         }  
-
-
-        # [lsxtwxietaxiphixdepthxfeature] # tw=1 for non-temporal data
-        # for onnx, avoid numpy because PyTorch models can be written using NumPy or Python types and functions, but during tracing, 
-        # any variables of NumPy or Python types (rather than torch.Tensor) are converted to constants, 
-        # which will produce the wrong result if those values should change depending on the inputs.
-
-        '''
-        input_data = input_data.cpu().detach().numpy()
-        target_data = target_data.cpu().detach().numpy()
-        pred_data = pred_data.cpu().detach().numpy()
-        '''
-        
-        # for t in range(pred_data.shape[1]):
-        #     pred_data[:, t] = dqm_util.TH3Obj_np_data_cleaning(pred_data[:, t])
-
-        # [lsx1xlatent] # tw=1 for non-temporal data
-        # input_data_enc = input_data_enc.cpu().detach().numpy()
-
-        # get index of time slice windows with missing values any of the features dims
-        # isnan_idx = np.sum(np.isnan(input_data), axis=tuple(np.arange(len(input_data.shape))[1:])) > 0
-        # num_nan = np.sum(isnan_idx)
-
-        # return {
-        #     "input_data": input_data, "target_data": data_np_nd, "pred_data": pred_data,
-        #     "input_data_enc": data_np_nd,
-        #     "pred_err_spatial": data_np_nd,
-        #     "pred_err_window_spatial": data_np_nd,
-        #     # "pred_err_spatial_scaled_aml": data_np_nd, "pred_err_window_spatial_scaled_aml": data_np_nd
-        # }
-
         isnan_idx = input_data.isnan().sum(axis=tuple(torch.arange(len(input_data.shape))[1:])) > 0
         num_nan = isnan_idx.sum()
         print("window slices with nan size: {}, {:0.3f}\\%".format(
             num_nan, 100*num_nan/input_data.shape[0]))
-
-        pred_err_sliced_scaled = (target_data - pred_data).abs()
-        # windowed recostruction error: mean absolute error
+        
         pred_data_shape = pred_data.shape
 
         if modelObj.train_data_config["datatype"] == "ts":
@@ -1269,142 +950,32 @@ class ModelInterface():
         # convert into 3D [slice, timewindow, features] into 2D data [time, features]
         if modelObj.train_data_config["datatype"] == "ts":
             print("time slice reconstruction...")
-            pred_timeofset_pre = input_data.shape[1] if horizonsize else 0
-            pred_timeofset_post = horizonsize if horizonsize else 0
-            # pred_timeofset_post = 0
-            # unsliced np_data [lsxietaxiphixdepthxfeature]
-            # print(target_data[3, 0, 3:7, :5, 0, 0])
+
+ 
             input_data = self.convert_to_unsliced(
-                modelObj, input_data, iststw_overlapped=iststw_overlapped, istrain=False, horizonsize=horizonsize)
+                modelObj, input_data, istrain=False)
             target_data = self.convert_to_unsliced(
-                modelObj, target_data, iststw_overlapped=iststw_overlapped, istrain=False, pre_inv_scale=True, horizonsize=horizonsize)
+                modelObj, target_data, istrain=False, pre_inv_scale=True)
             pred_data = self.convert_to_unsliced(
-                modelObj, pred_data, iststw_overlapped=iststw_overlapped, istrain=False, pre_inv_scale=True, horizonsize=horizonsize
-                )
+                modelObj, pred_data, istrain=False, pre_inv_scale=True)
             
-            # return {
-            #     "input_data": input_data, "target_data": target_data, "pred_data": pred_data,
-            #         # "input_data_enc": input_data_enc, 
-            #         "pred_err_spatial": target_data,
-            #         "pred_err_window_spatial": target_data
-            #     }  
-
-            # print(target_data[3, 3:7, :5, 0, 0])
-            # adjust initial window gap for TSF
-            # keep initial memory data
-            if pred_timeofset_pre:
-                target_data = torch.vstack(
-                    (data_np_nd[:modelObj.train_data_config["memorysize"], :, :, :, targets_idx], target_data))
-                pred_data = torch.vstack(
-                    (data_np_nd[:modelObj.train_data_config["memorysize"], :, :, :, targets_idx], pred_data))
-
-            # print(target_data[3, 3:7, :5, 0, 0])
-            # encoded has timewindow dim equal to the last ts based block of the model: esp when pooling is used in cnn
-            
-            # print(input_data_enc.shape)
-            # input_data_enc = torch.repeat_interleave(input_data_enc, int(torch.ceil(
-            #     torch.Tensor([modelObj.train_data_config["memorysize"]])/input_data_enc.shape[1])[0]), dim=1)  # already time distributed
-            # print(input_data_enc.shape)
-            # input_data_enc = self.convert_to_unsliced(
-            #     modelObj, input_data_enc, iststw_overlapped=iststw_overlapped, istrain=False, horizonsize=horizonsize)
-            # print(input_data_enc.shape)
-            
-            # adjust tail window gap for TSF
-            if pred_timeofset_post > 0:
-                input_data_enc = torch.vstack((input_data_enc, torch.tile(
-                            float('nan'), (torch.Tensor(pred_timeofset_post)[0],) + input_data_enc.shape[1:])))
-
             # single windowed recostruction error score for each window
-            if "tsf" in modelObj.model_type:
-                output_windowsize = kwargs.get(
-                    "pred_horizon_size", modelObj.train_data_config["horizonsize"])
-            else:
-                # output_windowsize = modelObj.train_data_config["memorysize"])
-                output_windowsize = input_data_sliced_timewindow # incase the data length is smaller than time window 
+
+            output_windowsize = input_data_sliced_timewindow # incase the data length is smaller than time window 
                 
-        
-            # https://github.com/pytorch/pytorch/issues/62936
-            # [onnx] export of repeat_interleave fails: 'torch._C.Value' object is not iterable.
             pred_err_window_spatial = pred_err_window_spatial.unsqueeze(1)
-            # pred_err_window_spatial = torch.repeat_interleave(pred_err_window_spatial, output_windowsize, dim=1)
+
             pred_err_window_spatial = pred_err_window_spatial.repeat(1, output_windowsize, *tuple([1]*(pred_err_window_spatial.ndim-2)))
-            # pred_err_window_spatial = pred_err_window_spatial.repeat(1, output_windowsize, 1, 1, 1, 1)
             print("pred_err_window_spatial:", pred_err_window_spatial.shape)
             pred_err_window_spatial = self.convert_to_unsliced(
-                modelObj, pred_err_window_spatial, iststw_overlapped=iststw_overlapped, istrain=False, pre_inv_scale=True, horizonsize=horizonsize)
+                modelObj, pred_err_window_spatial, istrain=False, pre_inv_scale=True)
             print("pred_err_window_spatial:", pred_err_window_spatial.shape)
             
-            # pred_err_window_depth = torch.repeat_interleave(pred_err_window_depth.unsqueeze(1), output_windowsize, dim=1)
-            # pred_err_window_depth = self.convert_to_unsliced(
-            #     modelObj, pred_err_window_depth, iststw_overlapped=iststw_overlapped, istrain=False, pre_inv_scale=True, horizonsize=horizonsize)
-            
-            # return {
-            #         "input_data": input_data, "target_data": target_data, "pred_data": pred_data,
-            #         # "input_data_enc": input_data_enc, 
-            #         "pred_err_spatial": pred_err_window_spatial,
-            #         "pred_err_window_spatial": pred_err_window_spatial
-            #     } 
-            #  
-            # adjust initial window gap for TSF
-            if pred_timeofset_pre > 0:
-                pred_err_window_spatial = torch.vstack((torch.tile(
-                    float('nan'), (torch.Tensor(pred_timeofset_pre)[0],) + pred_err_window_spatial.shape[1:]), pred_err_window_spatial))
-                print("pred_err_window_spatial:", pred_err_window_spatial.shape)
-
-                # pred_err_window_depth = torch.vstack((torch.tile(
-                #     float('nan'), (torch.Tensor(pred_timeofset_pre)[0],) + pred_err_window_depth.shape[1:]), pred_err_window_depth))
         
         print("apply mask to output target_data and pred_data...")
         print("mask: ", mask.shape, mask.sum(), type(mask), mask.dtype)
         print(target_data.shape, pred_data.shape)
 
-        # n_depth = target_data.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
-
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(target_data[..., d, 0], axis=0).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=False,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("target_data: Depth__{}".format(d+1))
-        # util.save_figure("target_data_sample", fig)
-        # # fig.show()
-
-        # n_depth = pred_data.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
-
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(pred_data[..., d, 0], axis=0).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=True,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("pred_data: Depth__{}".format(d+1))
-        # util.save_figure("pred_data_sample", fig)
-        # # fig.show()
                             
         target_data = target_data.squeeze(-1)
         pred_data = pred_data.squeeze(-1)
@@ -1413,69 +984,17 @@ class ModelInterface():
         target_data = target_data.unsqueeze(-1)
         pred_data = pred_data.unsqueeze(-1)
         
-        # n_depth = target_data.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
 
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(target_data[..., d, 0], axis=0).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=False,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("target_data: Depth__{}".format(d+1))
-        # util.save_figure("target_data_masked_sample", fig)
-
-        # return {
-        #     "input_data": input_data, "target_data": target_data, "pred_data": pred_data,
-        #             # "input_data_enc": input_data_enc, 
-        #             "pred_err_spatial": pred_err_spatial,
-        #             "pred_err_window_spatial": pred_err_window_spatial
-        #         } 
-
-        # absolute reconstruction error on unsliced time series
-        # [lsxtwxietaxiphixdepthxfeature] # tw=1 for non-temporal data
         pred_err_spatial = (pred_data - target_data).abs()
-        
-        # non-abs does not have relevance in spatial data as the feature based error mean and must be calc on abs
-        pred_err_spatial_org = pred_err_spatial.detach().clone()
-        
-        # pred_err = pred_err.abs()  # discrepency with train_perf_report in MD model scores
         
         # mean across the time window dim, keep score accross the spatial and feature dims
         print("pred_err_spatial: ", pred_err_spatial.shape)
         
-        # # mean across sptial dim except the feature and depth dims
-        # # [lsxdepthxfeature]
-        # # cross the spatial dims
-        # pred_err_depth = util.torch_nanmean(pred_err_spatial, axis=tuple(torch.arange(
-        #     pred_err_spatial.ndim)[1:-2]))
-        # print("pred_err_depth: ", pred_err_depth.shape)
-
-        # return {
-        #             # "input_data": input_data, "target_data": target_data, 
-        #             "pred_data": pred_data,
-        #             # "input_data_enc": input_data_enc, 
-        #             "pred_err_spatial": pred_err_spatial,
-        #             "pred_err_window_spatial": pred_err_window_spatial
-        #         }  
-
+        
         if ("input_scaler" in modelObj.train_data_config.keys()) and (not skip_unscaling):
             if modelObj.train_data_config["input_scaler"] is not None:
                 print("input scaler inverse transforming...")
-                # '''
-                # raise NotImplementedError
-                # print(input_data.describe().T)
+  
                 input_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], input_data)
                 target_data = self.scaling_inverse_transform(
@@ -1483,50 +1002,7 @@ class ModelInterface():
                 pred_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], pred_data)
 
-                # input_data[:, mask, :] = float('nan')
-                # target_data[:, mask, :] = float('nan')
-                # pred_data[:,  mask, :] = float('nan')
-
-            # fig = util.plot_grid_hist3d(target_data[54:79,...][::5].squeeze(-1).transpose(0, 1, 3, 2), axis_labels=["ieta", "depth", "iphi"],
-            #         figsize=(8, 8),
-            #         mask=mask.transpose(0, 2, 1),
-            #         ncol=5, return_fig=True
-            #         )
         
-        # return {
-        #     "input_data": input_data, "target_data": target_data, "pred_data": pred_data,
-        #             # "input_data_enc": input_data_enc, 
-        #             "pred_err_spatial": pred_err_spatial,
-        #             "pred_err_window_spatial": pred_err_window_spatial
-        #         }  
-
-        # n_depth = target_data.shape[-2]
-        # fig = plt.figure(figsize=(5.5*n_depth, 7.5), constrained_layout=True)
-        # axs = fig.subplots(1, n_depth)
-        # fig.subplots_adjust(hspace=0.25, wspace=0.25)
-        # axs = util.trim_axs(axs, n_depth)
-
-        # for d, ax_sub in enumerate(axs):
-        #     ax_sub = util.plot_2d_heatmap(np.nansum(target_data[..., d, 0], axis=0).astype("float64"), 
-        #                     # x_arr=data_settings["meta_data"]["depth1"]["yaxis"]["values"], 
-        #                     # y_arr=data_settings["meta_data"]["depth1"]["zaxis"]["values"], 
-        #                     # figsize=(12, 8), 
-        #                     return_fig=True,
-        #                     # mask=mask[...,d], 
-        #                     ax = ax_sub,
-        #                     cmap="Spectral_r", 
-        #                     xlabel="ieta", ylabel="iphi", title="Depth__{}".format(d+1),
-        #                     cbar_kws={"orientation": "horizontal"},
-        #                     issave=False,
-        #                 )
-        #     _ = ax_sub.set_yticklabels(ax_sub.get_yticklabels(), rotation=0)
-        #     _ = ax_sub.set_title("target_data: Depth__{}".format(d+1))
-        # util.save_figure("target_data_unscaled_sample", fig)
-
-        if not modelObj.train_data_config["datatype"] == "ts":      
-            pred_err_window_spatial = None
-            pred_err_window_depth = None
-
         print("input_data: {}, target_data: {}, pred_data: {}".format(
             input_data.shape, target_data.shape, pred_data.shape))
        
