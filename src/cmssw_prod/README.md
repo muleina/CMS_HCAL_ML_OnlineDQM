@@ -1,4 +1,4 @@
-# CMSSW PRODUCTION INTEGRATION: 
+# CMSSW PRODUCTION INTEGRATION
 
  The ONNX model generation includes two steps: 
    
