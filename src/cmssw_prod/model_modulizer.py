@@ -924,12 +924,8 @@ class ModelProdNN(torch.nn.Module):
         
         if self.model_type == "DQM_AD_ONLINE":
             print("data_kwargs: ", self.data_kwargs.keys())
+            
             dataObj = HCAL_DQM_ONLINE_ONNX(**self.data_kwargs, **kwargs)
-
-            # if not isonnx:
-            #     dataObj = HCAL_DQM_ONLINE(**self.data_kwargs, **kwargs)
-            # else:
-            #     dataObj = HCAL_DQM_ONLINE_ONNX(**self.data_kwargs, **kwargs)
 
             dataObj.load_map_data(data_dict, **kwargs)
         else:
