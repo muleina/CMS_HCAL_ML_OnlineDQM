@@ -33,25 +33,10 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
                             # 'anomaly_std_th': 20
                             }
 
-         # aml_temporal_types = ['_spatial_scaled', '_window_spatial_scaled']
-        # prediction_setting = {
-            #         'inference_mode': 'online',
-            #         'iststw_overlapped': False,
-            #         'use_post_scale': False,
-            #         'keep_hidden_states': False,
-            #         'aml_temporal_types': aml_temporal_types,
-            #         # 'report_vars': ['target_data', 'pred_data'] + ['pred_err{}'.format(aml_temporal_type) for aml_temporal_type in aml_temporal_types] +['pred_err{}_aml'.format(aml_temporal_type) for aml_temporal_type in aml_temporal_types],
-            #         'report_vars': ['target_data', 'pred_data'] + ['pred_err{}_aml'.format(aml_temporal_type) for aml_temporal_type in aml_temporal_types],
-            #         #  'report_vars': ['target_data', 'pred_err_window_spatial_scaled', 'pred_err_window_spatial_scaled_aml'],
-            #         'anomaly_std_th': 20
-            #         }
 
     prediction_setting["isstateful"] = prediction_setting['inference_mode'] == "online_stateful"
 
     isplot = kwargs.pop('isplot', False)
-    isdebug = kwargs.pop('isdebug', False)
- 
-    memorysize = ad_model_profile["admodel"].train_data_config["memorysize"]
 
     anomaly_std_th = prediction_setting.get('anomaly_std_th', 20)
 
@@ -88,65 +73,16 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
     print(pred_dict_anml.keys())
     for aml_temporal_type in aml_temporal_types:  
         
-        '''
-        if isdebug:
-            n = pred_dict_anml["target_data"] .shape[-2]
-            fig_cols = n
-            fig_rows = int(np.ceil(n/fig_cols))
-            grid_h = 4*fig_rows
-            grid_w = 4*fig_cols
-
-            fig = plt.figure(figsize=(grid_w, grid_h), constrained_layout=True)
-            axs = fig.subplots(fig_rows, fig_cols)
-
-            # fig.subplots_adjust(hspace=0, wspace=0.2)
-
-            axs = util.trim_axs(axs, n)
-
-            for d, ax_sub in enumerate(axs):
-                ax_sub = util.plot_dist(
-                                pred_dict_anml["pred_err{}".format(aml_temporal_type)].abs()[..., d, 0].reshape((1, -1)).detach().numpy().astype("float16"),
-                                figsize=(4, 4), 
-                                return_fig=True,
-                                # mask=mask[...,d], 
-                                ylog=True,
-                                ax=ax_sub, 
-                            )
-                ax_sub.set_xlabel("Absolute Rec. Error")
-                ax_sub.set_ylabel("log (Count)")
-                ax_sub.set_title("Depth__{}".format(d+1))
-        '''
         print("AD thresholding...")
         anml_pred_lbl_np = torch.BoolTensor(pred_dict_anml["pred_err{}".format(aml_temporal_type)].abs()>anomaly_std_th).type(torch.uint8)
         print(anml_pred_lbl_np.shape)
-        # anml_pred_lbl_np = anml_pred_lbl_np[:,:,:,:,0]
-        # anml_pred_lbl_np[:, mask] = 0
-        # anml_pred_lbl_np = anml_pred_lbl_np.unsqueeze(-1)
-        # anml_pred_lbl_np[missing_ls] = 0
         print("total number of anomalies: ", anml_pred_lbl_np.sum())
 
         aml_var = 'pred_err{}_aml'.format(aml_temporal_type)
         print(aml_var)
-        # pred_dict_anml[aml_var] = torch.zeros(anml_pred_lbl_np.shape).type(torch.uint8)
-        # print(type(pred_dict_anml[aml_var]), type(anml_pred_lbl_np))
-        # pred_dict_anml[aml_var] = anml_pred_lbl_np.detach().clone()
-        # pred_dict_anml[aml_var] = anml_pred_lbl_np.detach().clone().contiguous()
+
         pred_dict_anml[aml_var] = anml_pred_lbl_np
 
-        # report_vars.append(aml_var)
-        # report_vars = report_vars +[aml_var]
-        # report_vars = list_append(report_vars, aml_var)
-
-        # n_anomaly_ch = 1
-        # anml_pred_lbl_np_ls = anml_pred_lbl_np.sum(axis=(1, 2, 3, 4))
-        # print(anml_pred_lbl_np_ls.shape)
-        # print("anml_pred_lbl_np_ls:", (anml_pred_lbl_np_ls>0).sum())
-        # anml_pred_lbl_np_ls_thr = ((anml_pred_lbl_np_ls >= n_anomaly_ch)).type(torch.uint8)
-        # anml_pred_lbl_np_ls_thr.shape
-        # # anml_pred_lbl_np_ls_thr.sum()
-        # print("number of anomalies per ls affecting {} or more channels: {}".format(n_anomaly_ch, anml_pred_lbl_np_ls_thr.sum()))
-
-    # #### Anomay Analysis
     print(report_vars)
     for key, value in pred_dict_anml.items():
         try:
@@ -155,7 +91,6 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
             print(key, ex)
 
     return pred_dict_anml
-    return {key:value for key, value in pred_dict_anml.items() if key in report_vars}
 
 def model_summary(modelObj, inputdata_shape):
     inputdata_shape = inputdata_shape if isinstance(
@@ -849,7 +784,6 @@ class ModelInterface():
 
         return data
     
-
     def predict(self, modelObj, data_np_nd, **kwargs):
 
         iststw_overlapped = kwargs.pop("iststw_overlapped", False)
@@ -936,22 +870,15 @@ class ModelInterface():
             pred_err_window_spatial = torch.zeros(pred_data_shape[0:1] + pred_data_shape[2:])
 
             for i in range(pred_data_shape[-1]):
-                # sklearn.mean_absolute_error() # not support nan
                 err_window = mae_torch(target_data[:, :, :, :, :, i], pred_data[:, :, :, :, :, i], multioutput=True, axis=1)  # mean across the time window dim
 
                 pred_err_window_spatial[:, :, :, :, i] = err_window
                 print("pred_err_window_spatial: ", pred_err_window_spatial.shape)
 
-            # # mean across sptial dim except the feature and depth dims
-            # pred_err_window_depth = util.torch_nanmean(
-            #     pred_err_window_spatial, axis=tuple(torch.arange(pred_err_window_spatial.ndim)[1:-2]))  # cross the spatial dims
-            # print("pred_err_window_depth: ", pred_err_window_depth.shape)
-
         # convert into 3D [slice, timewindow, features] into 2D data [time, features]
         if modelObj.train_data_config["datatype"] == "ts":
             print("time slice reconstruction...")
 
- 
             input_data = self.convert_to_unsliced(
                 modelObj, input_data, istrain=False)
             target_data = self.convert_to_unsliced(
@@ -971,19 +898,16 @@ class ModelInterface():
                 modelObj, pred_err_window_spatial, istrain=False, pre_inv_scale=True)
             print("pred_err_window_spatial:", pred_err_window_spatial.shape)
             
-        
         print("apply mask to output target_data and pred_data...")
         print("mask: ", mask.shape, mask.sum(), type(mask), mask.dtype)
         print(target_data.shape, pred_data.shape)
-
-                            
+          
         target_data = target_data.squeeze(-1)
         pred_data = pred_data.squeeze(-1)
         target_data = util.TH3_mask_onnx(target_data, mask, 0)
         pred_data = util.TH3_mask_onnx(pred_data, mask, 0)
         target_data = target_data.unsqueeze(-1)
         pred_data = pred_data.unsqueeze(-1)
-        
 
         pred_err_spatial = (pred_data - target_data).abs()
         
@@ -1002,11 +926,9 @@ class ModelInterface():
                 pred_data = self.scaling_inverse_transform(
                     modelObj.train_data_config["input_scaler"], pred_data)
 
-        
         print("input_data: {}, target_data: {}, pred_data: {}".format(
             input_data.shape, target_data.shape, pred_data.shape))
        
-
         target_data = target_data.squeeze(-1)
         pred_data = pred_data.squeeze(-1)
         pred_err_spatial = pred_err_spatial.squeeze(-1)
