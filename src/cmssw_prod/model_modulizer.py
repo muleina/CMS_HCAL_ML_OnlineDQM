@@ -924,7 +924,7 @@ class ModelProdNN(torch.nn.Module):
         
         if self.model_type == "DQM_AD_ONLINE":
             print("data_kwargs: ", self.data_kwargs.keys())
-            
+
             dataObj = HCAL_DQM_ONLINE_ONNX(**self.data_kwargs, **kwargs)
 
             dataObj.load_map_data(data_dict, **kwargs)
@@ -939,7 +939,6 @@ class ModelProdNN(torch.nn.Module):
     def pypredict(self, dataObj, prediction_setting_):
         print("pypredict...")
         model_evals = {}
-        # prediction_setting = copy.deepcopy(prediction_setting_) #onnx error
         prediction_setting = prediction_setting_
         aml_temporal_types = ['_spatial_scaled', '_window_spatial_scaled']
         prediction_setting_static = {
@@ -966,10 +965,6 @@ class ModelProdNN(torch.nn.Module):
             [prediction_setting.pop(k) for k in keys]
                 
         inference_mode = prediction_setting["inference_mode"]
-        # if prediction_setting is None:
-        #     inference_mode = 'online'
-        # else:
-        #     inference_mode = prediction_setting.get("inference_mode", "online")
         print(inference_mode, self.predict_processor)
 
         if inference_mode == "offline":
