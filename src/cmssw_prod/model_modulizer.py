@@ -62,8 +62,8 @@ def dqm_ad_detect_processor_online(ad_model_profile: dict, dqmObj: object, data_
 
     print("eval time (min): ", (time.time()-ts)/60)    
 
-    pred_err_spatial_scaled = ad_model_profile["admodel"].pred_err_spatial_scaler.transform(pred_dict_anml["pred_err_spatial"], isabs=True, ignore_mean=True)
-    pred_err_window_spatial_scaled = ad_model_profile["admodel"].pred_err_window_spatial_scaler.transform(pred_dict_anml["pred_err_window_spatial"], isabs=True, ignore_mean=True)
+    pred_err_spatial_scaled = ad_model_profile["admodel"].pred_err_spatial_scaler.transform(pred_dict_anml["pred_err_spatial"], ignore_mean=True)
+    pred_err_window_spatial_scaled = ad_model_profile["admodel"].pred_err_window_spatial_scaler.transform(pred_dict_anml["pred_err_window_spatial"], ignore_mean=True)
 
     pred_dict_anml["pred_err_spatial_scaled"] = pred_err_spatial_scaled
     pred_dict_anml["pred_err_window_spatial_scaled"] = pred_err_window_spatial_scaled
@@ -661,7 +661,7 @@ class PredErrorScaler():
         if self.mask is not None:
             self.mask =  torch.from_numpy(self.mask).type(torch.bool)
 
-    def transform(self, pred_err: torch.Tensor, ignore_mean=False):
+    def transform(self, pred_err: torch.Tensor, ignore_mean: torch.BoolTensor=False):
         pred_err_norm = pred_err
 
         if self.mean_err_train is not None:
