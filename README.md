@@ -2,7 +2,6 @@
  Machine learning for online-DQM-HCAL monitoring using digi-occupancy maps.([Presentation](https://indico.cern.ch/event/1078970/contributions/4833337/), [Paper 1](https://www.mdpi.com/1424-8220/23/24/9679), and [Paper 2](https://arxiv.org/abs/2408.16612).
 
 The repo is part of the DEtector System MOnitoring and Diagnostics (DESMOD) project, a collaboration between the CMS Experiment at CERN and the University of Agder, Norway.
-![Schematic_view_of_the_CMS](./docs/images/Schematic_view_of_the_CMS.jpg)
 
 The DESMOD aims to develop ML tools for the Hadron Calorimeter (HCAL)-Readout Boxes (RBXes). 
 The modeling includes Anomaly Detection, Anomaly Prediction, and Root-Cause Analysis across large high-dimensional sensor data sets.
