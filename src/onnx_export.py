@@ -36,6 +36,7 @@ def replace_max_unpool(model):
     return model
 
 subdetector_name = 'hb'
+
 #optim= 'GraphSTAD_RIN_DC__' # ''
 optim= ''
 subdetector_name_upper = subdetector_name.upper()
@@ -48,8 +49,8 @@ model_filepath = rf"{model_dirpath}/AE_MODEL.pkl"
 # ae_model = model_dict["model"]
 
 # Mulugeta envs: torch-1.12.1, onnx==1.13.0, onnxruntime==1.12.1
-
 #PyTorch version: 1.12.1+cu102, ONNX version: 1.13.0, ONNX Runtime version: 1.12.1
+
 
 # test model init AD-AE model
 memorysize = 5
@@ -118,6 +119,7 @@ t = 1
 #                                     isvariational=True,
 #                                     use_rnorm_spatial_div=2, # reversible norm using the iphi axis
 #                                     ).to(device)
+
 # input_shape = (batch_size, t, 84, 72, 8, 1)  # Corrected to match typical input dimensions
 
 # temporal + GraphSTAD_Optimizer: DC + RIN, must specify subdetector_name, significant model size reduction

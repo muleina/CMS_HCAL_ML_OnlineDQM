@@ -45,6 +45,24 @@ from pandas import Timedelta
 
 warnings.filterwarnings("ignore")
 
+current_path = os.path.abspath(os.path.dirname(__file__))
+sys.path.append(current_path)
+
+root_path = os.path.dirname(current_path)
+
+def print_dict(dc):
+    print("\n{}".format("*"*40))
+    for key, value in dc.items():
+        print("{}: {}".format(key, value))
+    print("{}".format("*"*40))
+
+
+def removesuffix(s, suffix):
+    if s.endswith(suffix):
+        return s[:-len(suffix)]
+    else:
+        return s[:]
+    
 def save_json(filepath, datadic):
     class MyEncoder(json.JSONEncoder):
         def default(self, obj):
@@ -334,7 +352,10 @@ def convert_to_graph_node_data(data_np_nd, feature_dims=[-1]):
     # print(node_data.shape)
     return node_data
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/main
 def torch_nanmean(v, *args, inplace=False, **kwargs):
     if not inplace:
         v = v.detach().clone()

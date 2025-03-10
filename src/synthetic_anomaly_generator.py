@@ -14,7 +14,6 @@ sys.path.append(data_path)
 
 hcal_digimap_3d_meta_template = util.load_json(rf"{data_path}/hcal_digimap_3d_meta_template.json")
 
-
 class SyntheticDQMChannelAnomalyGenerator():
 
     def __init__(self, subdetector_name, **kwargs):

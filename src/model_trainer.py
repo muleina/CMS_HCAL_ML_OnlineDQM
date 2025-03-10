@@ -410,7 +410,6 @@ def anomaly_channel_clf_eval(pred_dict_anml, anml_label, model_ae_pred_err_aml_t
     print("#"*70)
     return clf_report
 
-
 def model_config_prepare(**kwargs):
     model_config = {
         "model_alg": kwargs.get("model_alg", ""),
@@ -481,15 +480,6 @@ def ad_model_generator(**kwargs):
         "train_data_filename": "train_dataset",
         "model_dir": "",
         "data_dirpath": "",
-<<<<<<< HEAD
-        "e_num_conv_layers": 4, 
-        "latent_dim": 4, # [2, 4, 8, 16, 32] increase this to improve accuracy and reduce to speed up training
-        "rnn_model": "lstm",
-        "shuffle": False,
-        "isplot": False,
-        "num_epochs": 250,
-        "early_stop_epoch": 10,
-=======
         "e_num_conv_layers": 2, 
         "latent_dim": 8, # [2, 4, 8, 16, 32] increase this to improve accuracy and reduce to speed up training
         "rnn_model": "lstm",
@@ -497,10 +487,9 @@ def ad_model_generator(**kwargs):
         "isplot": False,
         "num_epochs": 100,
         "early_stop_epoch": 5,
->>>>>>> 6422a64 (major update)
         "verbose": 1,
-         "learning_rate": 0.0005, # for cnn and rnn
-        #"learning_rate": 0.01, # for gnn
+        # "learning_rate": 0.001, # for cnn and rnn
+        "learning_rate": 0.01, # for gnn
         "weight_decay": 1e-7,
         "num_layers": 1,
         "isvariational": True,
@@ -649,7 +638,7 @@ def ad_model_generator(**kwargs):
     util.save_pickle(rf"{model_dirpath}/AE_MODEL.pkl", model_dict)
     
     ae_model.forced_reset_state()
-    ae_model, _ = ModelInterface().train_perf_report(ae_model, train_data, mask=mask,  ## ? mask=~mask
+    ae_model, _ = ModelInterface().train_perf_report(ae_model, train_data, mask=mask,
                                                     model_dirpath=model_dirpath,
                                                     keep_hidden_states=False,
                                                     issave=True)
