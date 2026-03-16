@@ -191,7 +191,7 @@ HCAL Endcap: c) AE model reconstructed spatial digi-occupancy map,  d) AD spatia
 If you employ any part of the code, please kindly cite the following papers:
 ```
 @article{asres2023graphstad,
-  title={Spatio-temporal anomaly detection with graph networks for data quality monitoring of the hadron calorimeter},
+  title={Spatio-temporal Anomaly Detection with Graph Networks for Data Quality Monitoring of the Hadron Calorimeter},
   author={Asres, Mulugeta Weldezgina and Omlin, Christian Walter and Wang, Long and Yu, David and Parygin, Pavel and Dittmann, Jay and Karapostoli, Georgia and Seidel, Markus and Venditti, Rosamaria and Lambrecht, Luka and others},
   journal={Sensors},
   volume={23},
