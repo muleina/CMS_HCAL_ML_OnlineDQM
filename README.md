@@ -8,7 +8,7 @@
    <a href="https://github.com/cms-sw/cmssw/pull/42212"><img src="https://img.shields.io/badge/Production-CMSSW Core-blue" alt="CMSSW"></a>
 </div>
 
-Deep learning for online-DQM-HCAL monitoring using 3D digi-occupancy maps.
+Deep learning for online-DQM-HCAL monitoring using 3D digi-occupancy maps by Mulugeta W. Asres.
 
 - The GraphSTAD system employs CNN and GNN to learn local spatial characteristics induced by particles traversing the detector and the global behavior owing to shared backend circuit connections and housing boxes, respectively. 
 It also includes LSTM networks to capture the temporal evolution of the extracted spatial features. 
